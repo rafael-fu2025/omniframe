@@ -11,6 +11,19 @@ Unlike rigid template-locked video generators, OmniFrame decouples the **determi
 - **Full Audio Mastering Pipeline** — pluggable TTS narration (`edge-tts`, OpenAI, ElevenLabs, or pre-generated WAV/MP3), background music with automatic FFmpeg `sidechaincompress` ducking, and EBU R128 `-14 LUFS` loudness normalization
 - **Up to 3-Minute (180s) Timelines** — parallel Chromium worker pool (`--concurrency`) and per-scene disk caching (`.omniframe-cache/`) so editing one scene only re-renders that scene
 
+## One-Shot AI Agent Setup
+
+Paste this prompt into **OpenCode, Claude Code, Cursor, Codex**, or any coding agent—it will install, verify, and configure OmniFrame so you can start generating videos right away:
+
+> Set up the **OmniFrame** video-as-code engine from `https://github.com/rafael-fu2025/omniframe.git` in my workspace:
+>
+> 1. Clone the repository (or use the current folder if already cloned) and run `npm install`.
+> 2. Run `node bin/omniframe.mjs doctor` to verify **Node.js 18+**, **FFmpeg / ffprobe**, and **Chrome / Chromium / Edge**. If any requirement is missing, install it (or give me the exact one-line install command for my OS) and re-run `doctor` until all checks pass.
+> 3. Run `npm test` to confirm end-to-end rendering and contact-sheet generation work in my environment.
+> 4. Read `SKILL.md` in full and follow its rules for every video I ask you to create: pick or combine visual renderers dynamically from my prompt (kinetic typography, 2D stickman/whiteboard trivia, Three.js 3D, SVG, or custom Canvas/WebGL), use my exact script verbatim without making up extra lines, include real TTS narration and sidechain-ducked background music when audio is needed, support up to 3-minute timelines with scene caching, and visually inspect the generated contact sheet before handing me the final MP4.
+>
+> Once `doctor` and `npm test` pass, confirm you're ready and ask me for my first video idea or script.
+
 ## Architecture
 
 ```text
