@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #121214; }
+    canvas { display: block; width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <script type="module">
+    import { registerScene, getSceneConfig } from '/@omniframe/runtime/bridge.js';
+    import { easeOutCubic, clamp } from '/@omniframe/runtime/easing.js';
+    import { computePose, drawStickman } from '/@omniframe/adapters/stickman.js';
+    import { mountFilmGrain } from '/@omniframe/adapters/ae-fx.js';
+
+    const { width, height } = getSceneConfig();
+    const canvas = document.getElementById('c');
+    canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    const s = width / 720;
+    const grain = mountFilmGrain({ opacity: 0.06, scale: 4 });
+
+    registerScene(({ t, frame }) => {
+      grain.update(frame);
+      ctx.fillStyle = '#121214';
+      ctx.fillRect(0, 0, width, height);
+
+      const floorY = height * 0.64;
+      ctx.strokeStyle = 'rgba(244,241,234,0.35)';
+      ctx.lineWidth = 3 * s;
+      ctx.beginPath();
+      ctx.moveTo(width * 0.08, floorY + 10 * s);
+      ctx.lineTo(width * 0.92, floorY + 10 * s);
+      ctx.stroke();
+
+      // Stickman A waiting patiently on left, looking at a glowing phone bubble
+      const aX = width * 0.28;
+      drawStickman(ctx, {
+        x: aX, y: floorY, scale: 0.96 * s,
+        pose: computePose('idle', t * 0.8),
+        color: '#F4F1EA', accent: '#E85D43',
+        lineWidth: 9, expression: 'focused',
+      });
+
+      // Floating "Seen / ..." message bubble above Stickman A
+      const bx = aX + 95 * s;
+      const by = floorY - 295 * s;
+      ctx.save();
+      ctx.fillStyle = '#1E1E22';
+      ctx.strokeStyle = '#F4F1EA';
+      ctx.lineWidth = 3 * s;
+      ctx.beginPath();
+      ctx.roundRect(bx - 70 * s, by - 30 * s, 140 * s, 60 * s, 18 * s);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = t < 2.4 ? '#F4F1EA' : '#E85D43';
+      ctx.font = `700 ${Math.round(24 * s)}px "Inter", "DejaVu Sans", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const dots = '.'.repeat((Math.floor(t * 3) % 3) + 1);
+      ctx.fillText(t < 2.4 ? `typing${dots}` : 'seen 2d ago', bx, by + 2 * s);
+      ctx.restore();
+
+      // Stickman B on right: flickering in and out (hot & cold inconsistency!)
+      const flicker = 0.12 + 0.78 * Math.max(0, Math.sin(t * 4.8));
+      ctx.save();
+      ctx.globalAlpha = flicker;
+      drawStickman(ctx, {
+        x: width * 0.72, y: floorY, scale: 0.96 * s,
+        pose: computePose(t < 2.4 ? 'wave' : 'idle', t),
+        color: '#F4F1EA', accent: '#8C8880',
+        lineWidth: 9, facing: t < 2.5 ? -1 : 1, // turns away halfway through!
+        expression: 'focused',
+      });
+      ctx.restore();
+
+      // Crisp Shorts captions
+      ctx.font = `900 ${Math.round(42 * s)}px "Inter", "DejaVu Sans", sans-serif`;
+      ctx.textAlign = 'center';
+      if (t < 2.45) {
+        const a = easeOutCubic(clamp(t / 0.35, 0, 1));
+        ctx.globalAlpha = a;
+        ctx.fillStyle = '#F4F1EA';
+        ctx.fillText("They didn't give you", width / 2, height * 0.78);
+        ctx.fillStyle = '#E85D43';
+        ctx.fillText('consistency.', width / 2, height * 0.828);
+      } else {
+        const a = easeOutCubic(clamp((t - 2.45) / 0.35, 0, 1));
+        ctx.globalAlpha = a;
+        ctx.fillStyle = '#F4F1EA';
+        ctx.fillText("They didn't choose you", width / 2, height * 0.78);
+        ctx.fillStyle = '#E85D43';
+        ctx.fillText('fully.', width / 2, height * 0.828);
+      }
+      ctx.globalAlpha = 1;
+    });
+  </script>
+</body>
+</html>

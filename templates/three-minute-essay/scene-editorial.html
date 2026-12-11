@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: "Inter", "Helvetica Neue", "DejaVu Sans", sans-serif;
+    }
+    body.paper { background: #F4F1EA; color: #111111; }
+    body.obsidian { background: #0F0F10; color: #F4F1EA; }
+    .page {
+      position: relative;
+      width: 100%; height: 100%;
+      padding: 7vh 8vw;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid currentColor;
+      padding-bottom: 1.8vh;
+      font-size: 2.5vw;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+    }
+    .dot {
+      display: inline-block;
+      width: 1.8vw; height: 1.8vw;
+      background: #E03E2D;
+      border-radius: 50%;
+      margin-right: 1.4vw;
+      vertical-align: middle;
+    }
+    .hero {
+      display: flex;
+      flex-direction: column;
+      gap: 2vh;
+    }
+    .line-mask { overflow: hidden; padding-bottom: 0.6vh; }
+    .line-text {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2.2vw;
+      font-size: 10.6vw;
+      font-weight: 900;
+      line-height: 0.98;
+      letter-spacing: -0.04em;
+      will-change: transform;
+    }
+    .accent { color: #E03E2D; }
+    .caption {
+      margin-top: 3vh;
+      font-size: 4.1vw;
+      font-weight: 500;
+      line-height: 1.38;
+      max-width: 92%;
+      opacity: 0;
+    }
+    body.paper .caption { color: #3A3A38; }
+    body.obsidian .caption { color: #B8B5AD; }
+    .rule-track {
+      height: 0.8vw;
+      background: rgba(128,128,128,0.22);
+      overflow: hidden;
+    }
+    .rule-fill {
+      height: 100%;
+      background: #E03E2D;
+      transform-origin: left center;
+    }
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      border-top: 2px solid currentColor;
+      padding-top: 1.8vh;
+      margin-top: 2vh;
+      font-size: 2.3vw;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      opacity: 0.72;
+    }
+  </style>
+</head>
+<body class="paper">
+  <div class="page">
+    <div class="topbar">
+      <span><span class="dot"></span><span id="idx">01 / ENGINE</span></span>
+      <span id="tag">OMNIFRAME</span>
+    </div>
+    <div class="hero" id="hero"></div>
+    <div>
+      <div class="rule-track"><div class="rule-fill" id="rule"></div></div>
+      <div class="footer">
+        <span>OMNIFRAME ENGINE</span>
+        <span id="tc">00:00</span>
+      </div>
+    </div>
+  </div>
+  <script type="module">
+    import { registerScene, getSceneConfig } from '/@omniframe/runtime/bridge.js';
+    import { easeOutCubic, clamp } from '/@omniframe/runtime/easing.js';
+
+    const { props } = getSceneConfig();
+    document.body.className = props.theme === 'obsidian' ? 'obsidian' : 'paper';
+    document.getElementById('idx').textContent = props.index || '01 / ENGINE';
+    document.getElementById('tag').textContent = props.tag || 'OMNIFRAME';
+
+    const lines = props.lines || ['ONE ENGINE.', 'ANY STYLE.', 'PURE CODE.'];
+    const accentWord = (props.accentWord || '').toUpperCase();
+    const startSec = Number(props.startSec || 0);
+
+    const hero = document.getElementById('hero');
+    const rule = document.getElementById('rule');
+    const tc = document.getElementById('tc');
+
+    const lineEls = lines.map((line) => {
+      const mask = document.createElement('div');
+      mask.className = 'line-mask';
+      const inner = document.createElement('div');
+      inner.className = 'line-text';
+      line.split(/\s+/).forEach((w) => {
+        const s = document.createElement('span');
+        s.textContent = w;
+        if (accentWord && w.replace(/[^A-Z0-9]/gi, '').toUpperCase() === accentWord) {
+          s.className = 'accent';
+        }
+        inner.appendChild(s);
+      });
+      mask.appendChild(inner);
+      hero.appendChild(mask);
+      return inner;
+    });
+
+    const capEl = document.createElement('div');
+    capEl.className = 'caption';
+    capEl.textContent = props.caption || '';
+    hero.appendChild(capEl);
+
+    registerScene(({ t, progress }) => {
+      lineEls.forEach((el, i) => {
+        const p = easeOutCubic(clamp((t - (0.25 + i * 0.35)) / 0.55, 0, 1));
+        el.style.transform = `translate3d(0, ${((1 - p) * 115).toFixed(2)}%, 0)`;
+      });
+      const capP = easeOutCubic(clamp((t - 1.6) / 0.65, 0, 1));
+      capEl.style.opacity = String(capP);
+      capEl.style.transform = `translate3d(0, ${((1 - capP) * 20).toFixed(2)}px, 0)`;
+
+      rule.style.transform = `scaleX(${progress.toFixed(4)})`;
+
+      const globalT = startSec + t;
+      const mins = Math.floor(globalT / 60);
+      const secs = (globalT % 60).toFixed(1).padStart(4, '0');
+      tc.textContent = `${String(mins).padStart(2, '0')}:${secs}`;
+    });
+  </script>
+</body>
+</html>

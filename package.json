@@ -1,0 +1,34 @@
+{
+  "name": "omniframe",
+  "version": "0.1.0",
+  "description": "Dynamic, theme-agnostic video-as-code rendering engine for AI agents (Kinetic Typography, 2D Stickman/Canvas, Three.js 3D, SVG, and custom HTML/WebGL)",
+  "type": "module",
+  "bin": {
+    "omniframe": "./bin/omniframe.mjs"
+  },
+  "scripts": {
+    "render:demo": "node bin/omniframe.mjs render templates/multi-style-demo/project.json -o out/demo.mp4",
+    "inspect:demo": "node bin/omniframe.mjs inspect out/demo.mp4 -o out/contact-sheet.png",
+    "test": "node test/smoke.mjs"
+  },
+  "keywords": [
+    "video-as-code",
+    "motion-graphics",
+    "kinetic-typography",
+    "threejs",
+    "stickman",
+    "ai-agents",
+    "ffmpeg",
+    "playwright",
+    "reels",
+    "tiktok"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "playwright-core": "1.49.1",
+    "three": "^0.170.0"
+  }
+}

@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #FAF8F2; }
+    canvas { display: block; width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <script type="module">
+    import { registerScene, getSceneConfig } from '/@omniframe/runtime/bridge.js';
+    import { easeOutBack, easeOutCubic, clamp } from '/@omniframe/runtime/easing.js';
+    import { computePose, drawStickman } from '/@omniframe/adapters/stickman.js';
+    import { cameraShake } from '/@omniframe/adapters/ae-fx.js';
+    import {
+      drawPaperBg, drawTriviaHeader, drawCard, drawBrainIcon,
+      drawRedX, drawGreenCheck, drawVerbatimCaption, roundRect
+    } from './trivia-ui.js';
+
+    const { width, height } = getSceneConfig();
+    const canvas = document.getElementById('c');
+    canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    const s = width / 720;
+
+    registerScene(({ t }) => {
+      drawPaperBg(ctx, width, height, s);
+
+      const painShake = cameraShake(t, [7.85], 10 * s );
+      ctx.save();
+      ctx.translate(painShake.x, painShake.y);
+
+      drawTriviaHeader(ctx, width, s, (8.60 + t) / 33.50);
+
+      if (t < 2.62) {
+        // Phase A (0 - 2.62s): "But your brain got stuck on the idea of them"
+        // Stickman on left with giant thought-cloud containing dotted-outline silhouette + padlock
+        drawStickman(ctx, {
+          x: width * 0.26,
+          y: height * 0.62,
+          scale: 0.94 * s,
+          pose: computePose('idle', t),
+          color: '#14181F',
+          accent: '#1D6CE0',
+          lineWidth: 10,
+          expression: 'focused',
+        });
+
+        // Thought bubbles
+        const pop = easeOutBack(clamp(t / 0.35, 0, 1));
+        ctx.save();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = '#14181F';
+        ctx.lineWidth = 4 * s;
+        [[width * 0.36, height * 0.43, 12 * s], [width * 0.42, height * 0.38, 18 * s]].forEach(([bx, by, br]) => {
+          ctx.beginPath();
+          ctx.arc(bx, by, br * pop, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
+
+        ctx.translate(width * 0.63, height * 0.33);
+        ctx.scale(pop, pop);
+        drawCard(ctx, -165 * s, -125 * s, 330 * s, 250 * s, s, { fill: '#FFFFFF', radius: 28 });
+
+        // Brain badge in corner
+        drawBrainIcon(ctx, -110 * s, -72 * s, 32 * s, s, '#1D6CE0');
+
+        // Dotted stickman ("idea of them")
+        ctx.save();
+        ctx.setLineDash([7 * s, 7 * s]);
+        drawStickman(ctx, {
+          x: 10 * s, y: 98 * s, scale: 0.62 * s,
+          pose: computePose('wave', t),
+          color: '#1D6CE0', accent: '#FFE047',
+          lineWidth: 9, expression: 'happy',
+        });
+        ctx.restore();
+
+        ctx.fillStyle = '#14181F';
+        ctx.font = `900 ${Math.round(22 * s)}px "Inter", "Helvetica Neue", "DejaVu Sans", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText('THE IDEA OF THEM', 0, -76 * s);
+        ctx.restore();
+      } else {
+        // Phase B & C (2.62 - 10.56s): Nervous System Diagram -> REALITY (X) vs FAMILIAR PATTERN (CHECK -> PAIN)
+        const dt = t - 2.62;
+        const brainY = height * 0.24;
+
+        // Top Brain / Nervous System Hub
+        const hubPop = easeOutBack(clamp(dt / 0.3, 0, 1));
+        ctx.save();
+        ctx.translate(width * 0.5, brainY);
+        ctx.scale(hubPop, hubPop);
+        drawCard(ctx, -175 * s, -58 * s, 350 * s, 116 * s, s, { fill: '#FFFFFF', radius: 18 });
+        drawBrainIcon(ctx, -110 * s, 0, 38 * s, s, '#1D6CE0');
+        ctx.fillStyle = '#14181F';
+        ctx.font = `900 ${Math.round(25 * s)}px "Inter", "Helvetica Neue", "DejaVu Sans", sans-serif`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('NERVOUS', -54 * s, -14 * s);
+        ctx.fillText('SYSTEM', -54 * s, 18 * s);
+        ctx.restore();
+
+        // Two branches down to REALITY (left) and FAMILIAR PATTERNS (right)
+        const boxY = height * 0.45;
+        const leftX = width * 0.27;
+        const rightX = width * 0.73;
+
+        // Left wire (disconnected/dashed)
+        ctx.save();
+        ctx.strokeStyle = 'rgba(20, 24, 31, 0.35)';
+        ctx.lineWidth = 4 * s;
+        ctx.setLineDash([8 * s, 8 * s]);
+        ctx.beginPath();
+        ctx.moveTo(width * 0.42, brainY + 58 * s);
+        ctx.lineTo(leftX, boxY - 82 * s);
+        ctx.stroke();
+        ctx.restore();
+
+        // Right wire (active blue/yellow nerve pulse!)
+        const rightActive = clamp((dt - 2.55) / 0.35, 0, 1);
+        ctx.save();
+        ctx.strokeStyle = rightActive > 0 ? '#1D6CE0' : 'rgba(20, 24, 31, 0.28)';
+        ctx.lineWidth = (rightActive > 0 ? 7 : 4) * s;
+        ctx.beginPath();
+        ctx.moveTo(width * 0.58, brainY + 58 * s);
+        ctx.lineTo(rightX, boxY - 82 * s);
+        ctx.stroke();
+
+        // Traveling nerve impulse dot
+        if (rightActive > 0) {
+          const pulse = (dt * 1.6) % 1;
+          const px = width * 0.58 + (rightX - width * 0.58) * pulse;
+          const py = (brainY + 58 * s) + (boxY - 82 * s - (brainY + 58 * s)) * pulse;
+          ctx.fillStyle = '#FFE047';
+          ctx.strokeStyle = '#14181F';
+          ctx.lineWidth = 3 * s;
+          ctx.beginPath();
+          ctx.arc(px, py, 10 * s, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Left Card: REALITY + Red X
+        drawCard(ctx, leftX - 132 * s, boxY - 80 * s, 264 * s, 165 * s, s, { fill: '#FFFFFF' });
+        ctx.fillStyle = '#14181F';
+        ctx.font = `900 ${Math.round(28 * s)}px "Inter", "Helvetica Neue", "DejaVu Sans", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('REALITY', leftX, boxY - 26 * s);
+        drawRedX(ctx, leftX, boxY + 34 * s, 56 * s, s, clamp((dt - 1.15) / 0.28, 0, 1));
+
+        // Right Card: FAMILIAR PATTERNS -> turns into PAIN stamp at t=7.6s
+        const isPain = t >= 7.60;
+        drawCard(ctx, rightX - 132 * s, boxY - 80 * s, 264 * s, 165 * s, s, {
+          fill: isPain ? '#FFE4E4' : (rightActive > 0 ? '#FFF7CC' : '#FFFFFF'),
+          border: isPain ? '#E53935' : '#14181F',
+        });
+        ctx.fillStyle = '#14181F';
+        ctx.font = `900 ${Math.round(24 * s)}px "Inter", "Helvetica Neue", "DejaVu Sans", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('FAMILIAR', rightX, boxY - 38 * s);
+        ctx.fillText('PATTERNS', rightX, boxY - 10 * s);
+
+        if (!isPain) {
+          drawGreenCheck(ctx, rightX, boxY + 42 * s, 58 * s, s, clamp((dt - 2.90) / 0.30, 0, 1));
+        } else {
+          // Red PAIN badge stamps over bottom of card
+          const pScale = easeOutBack(clamp((t - 7.60) / 0.25, 0, 1));
+          ctx.save();
+          ctx.translate(rightX, boxY + 42 * s);
+          ctx.scale(pScale, pScale);
+          ctx.fillStyle = '#E53935';
+          roundRect(ctx, -84 * s, -24 * s, 168 * s, 48 * s, 10 * s);
+          ctx.fill();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = `900 ${Math.round(28 * s)}px "Inter", "Helvetica Neue", "DejaVu Sans", sans-serif`;
+          ctx.fillText('= PAIN', 0, 2 * s);
+          ctx.restore();
+        }
+
+        // Stickman presenter below pointing up at the active side
+        const stickX = isPain ? rightX : width * 0.5;
+        drawStickman(ctx, {
+          x: stickX,
+          y: height * 0.70,
+          scale: 0.76 * s,
+          pose: isPain ? computePose('idle', t) : computePose('point', t),
+          color: '#14181F',
+          accent: isPain ? '#E53935' : '#1D6CE0',
+          lineWidth: 10,
+          expression: isPain ? 'surprised' : 'focused',
+        });
+      }
+
+      // Exact verbatim captions synced to vo.wav
+      if (t < 2.62) {
+        drawVerbatimCaption(ctx, width, height, s, ['But your brain got stuck', 'on the idea of them'], 'idea of them', easeOutBack(clamp(t / 0.18, 0, 1)));
+      } else if (t < 5.23) {
+        drawVerbatimCaption(ctx, width, height, s, ['because your nervous system', "doesn't attach to reality."], 'nervous system', easeOutBack(clamp((t - 2.62) / 0.18, 0, 1)));
+      } else if (t < 7.59) {
+        drawVerbatimCaption(ctx, width, height, s, ['It attaches to patterns', 'that feel familiar.'], 'familiar', easeOutBack(clamp((t - 5.23) / 0.18, 0, 1)));
+      } else if (t < 9.49) {
+        drawVerbatimCaption(ctx, width, height, s, ['And if that pattern', 'was pain,'], 'pain', easeOutBack(clamp((t - 7.59) / 0.18, 0, 1)));
+      } else {
+        drawVerbatimCaption(ctx, width, height, s, ['so you stay.'], 'stay', easeOutBack(clamp((t - 9.49) / 0.18, 0, 1)));
+      }
+
+      ctx.restore();
+    });
+  </script>
+</body>
+</html>

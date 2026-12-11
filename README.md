@@ -1,0 +1,91 @@
+# OmniFrame
+
+A **dynamic, theme-agnostic video-as-code engine** built for AI coding agents (OpenCode, Claude Code, Cursor, Codex) and developers.
+
+Unlike rigid template-locked video generators, OmniFrame decouples the **deterministic frame-stepping renderer** from the **visual medium**. Every scene is a plain HTML/ES-module file that implements one tiny clock contract (`registerScene(({ t, frame, fps, duration, progress, width, height, props }) => ...)`). That means a single video timeline can switch or mix visual worlds on demand:
+
+- **Kinetic Typography & Motion Graphics** — HTML/CSS/SVG + damped spring physics, per-character 3D rigs, and editorial layouts
+- **2D Procedural Stickman & Whiteboard Explainers** — Canvas 2D articulated stickman rig with pose blending (`walk`, `wave`, `point`, `celebrate`, `idle`), expressions, and Shorts/Reels trivia or story formats
+- **Three.js 3D WebGL Scenes** — deterministic 3D geometry, PBR lighting, exploded-view assemblies, and orbital cameras (bundled locally, zero CDN required)
+- **After Effects–Grade FX (`ae-fx.js`)** — keyframe tracks, anticipate-snap easing, impact pulses, camera shake, 35mm film grain, SVG line boil, and per-character animation rigs
+- **Full Audio Mastering Pipeline** — pluggable TTS narration (`edge-tts`, OpenAI, ElevenLabs, or pre-generated WAV/MP3), background music with automatic FFmpeg `sidechaincompress` ducking, and EBU R128 `-14 LUFS` loudness normalization
+- **Up to 3-Minute (180s) Timelines** — parallel Chromium worker pool (`--concurrency`) and per-scene disk caching (`.omniframe-cache/`) so editing one scene only re-renders that scene
+
+## Architecture
+
+```text
+project.json (timeline + aspect preset + transitions + TTS/music audio)
+   ├── scene-01.html  ──▶ Kinetic Typography / Editorial HTML
+   ├── scene-02.html  ──▶ Canvas 2D Stickman / Whiteboard Explainer
+   └── scene-03.html  ──▶ Three.js WebGL 3D Scene
+            │
+            ▼
+   Playwright Headless Chromium (in-memory virtual routing @ https://omniframe.local)
+            │  (deterministic frame stepping -> raw PNG stream over stdin pipe)
+            ▼
+   Parallel Scene Worker Pool + .omniframe-cache/
+            │
+            ▼
+   FFmpeg H.264/AAC Stitcher (concat / xfade) + Sidechain Audio Mastering (-14 LUFS)
+            │
+            ▼
+   output.mp4  ──▶  omniframe inspect  ──▶  contact-sheet.png (for AI visual QA)
+```
+
+## Included Adapters (`src/adapters/`)
+
+| Adapter | Purpose |
+| --- | --- |
+| `kinetic-type.js` | Staggered word/line reveals and kinetic typography helpers |
+| `stickman.js` | Articulated 2D Canvas stickman rig with pose blending and expressions |
+| `three3d.js` | Deterministic Three.js WebGL bootstrapper with local module resolution |
+| `ae-fx.js` | `keyframeTrack`, `easeAnticipateSnap`, `impactPulse`, `cameraShake`, `mountFilmGrain`, `mountLineBoilFilter`, `buildCharRig` |
+| `captions.js` | Synced Shorts/Reels caption overlays |
+
+## Included Templates (`templates/`)
+
+| Template | Format | Description |
+| --- | --- | --- |
+| `multi-style-demo` | 9:16 | Editorial 3-scene showcase mixing Kinetic Typography, Stickman, and Three.js 3D |
+| `ae-showcase` | 9:16 | After Effects–grade kinetic flips, action stickman, and multi-cam 3D exploded view |
+| `three-minute-essay` | 9:16 | Full 180-second (3-minute), 10-chapter multi-style video pipeline stress test |
+| `psych-attachment` | 9:16 | 35mm noir film-essay style with pause-synced narration |
+| `psych-stickman-shorts` | 9:16 | High-contrast dark charcoal sketchbook stickman storytelling Short |
+| `psych-stickman-trivia` | 9:16 | Viral whiteboard stickman psychology trivia explainer with verbatim highlighter captions |
+
+> **Note on media assets:** Rendered `.mp4` videos, contact sheets, and generated `.wav`/`.mp3` audio files are excluded via `.gitignore` to keep the repository lightweight. Drop your own `vo.wav` / `bgm.mp3` into a template's `assets/` folder or configure `audio.tts` in `project.json` to synthesize narration automatically.
+
+## Requirements
+
+- **Node.js** 18+
+- **FFmpeg** (`ffmpeg` and `ffprobe` on `PATH`)
+- **Chrome / Chromium / Edge** (auto-detected on Windows, macOS, and Linux, or set `OMNIFRAME_CHROME`)
+
+## Quick Start
+
+```bash
+npm install
+node bin/omniframe.mjs doctor
+npm test
+```
+
+Render a project timeline:
+
+```bash
+node bin/omniframe.mjs render templates/psych-stickman-trivia/project.json -o out/trivia.mp4 --concurrency 3
+node bin/omniframe.mjs inspect out/trivia.mp4 -o out/trivia-sheet.png --cols 5 --rows 2
+```
+
+Render a single standalone scene HTML file:
+
+```bash
+node bin/omniframe.mjs render path/to/scene.html --format 9:16 --fps 24 --duration 5 -o out/clip.mp4
+```
+
+## Using with AI Coding Agents
+
+Point OpenCode, Claude Code, Cursor, or Codex to [`SKILL.md`](./SKILL.md). The skill guides the agent to select or combine adapters dynamically from a user's prompt, avoid generic AI-slop aesthetics, sync scenes to real narration pauses, render with caching, and visually inspect the contact sheet before delivering the final MP4.
+
+## License
+
+MIT

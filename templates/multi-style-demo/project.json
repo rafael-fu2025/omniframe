@@ -1,0 +1,54 @@
+{
+  "name": "multi-style-demo",
+  "preset": "9:16",
+  "fps": 30,
+  "maxDuration": 180,
+  "concurrency": 2,
+  "crf": 18,
+  "audio": {
+    "voiceover": "assets/voiceover.wav",
+    "music": "assets/bgm.mp3",
+    "musicVolume": 0.24,
+    "fadeIn": 0.3,
+    "fadeOut": 1.0,
+    "normalizeLufs": true
+  },
+  "scenes": [
+    {
+      "id": "hook-editorial",
+      "file": "scene-01-kinetic.html",
+      "duration": 3.2,
+      "props": {
+        "index": "01 / ENGINE",
+        "lines": [
+          "ONE ENGINE.",
+          "ANY STYLE.",
+          "ZERO SLOP."
+        ],
+        "accentWord": "ZERO"
+      },
+      "transition": { "type": "wiperight", "duration": 0.28 }
+    },
+    {
+      "id": "explainer-stickman",
+      "file": "scene-02-stickman.html",
+      "duration": 3.4,
+      "props": {
+        "index": "02 / 2D CANVAS RIG",
+        "title": "Stickman Explainers",
+        "speech": "Every joint is code."
+      },
+      "transition": { "type": "fade", "duration": 0.28 }
+    },
+    {
+      "id": "showcase-threejs",
+      "file": "scene-03-threejs.html",
+      "duration": 3.9,
+      "props": {
+        "index": "03 / THREE.JS 3D",
+        "headline": "Real-Time 3D.",
+        "sub": "Pure code. Up to 3 minutes."
+      }
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #F4F1EA; }
+    canvas { display: block; width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <script type="module">
+    import { registerScene, getSceneConfig } from '/@omniframe/runtime/bridge.js';
+    import { easeOutCubic, clamp } from '/@omniframe/runtime/easing.js';
+
+    const { width, height, props } = getSceneConfig();
+    const canvas = document.getElementById('c');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    const s = width / 1080;
+
+    const nodes = [
+      { code: '01', label: 'BRIEF + SCRIPT', detail: 'Plain English or JSON manifest' },
+      { code: '02', label: 'AI CODING AGENT', detail: 'Writes HTML, Canvas 2D, or Three.js' },
+      { code: '03', label: 'VIRTUAL CLOCK', detail: 'Steps t = frame / fps deterministically' },
+      { code: '04', label: 'HEADLESS CHROMIUM', detail: 'Captures lossless frames in memory' },
+      { code: '05', label: 'FFMPEG PIPE', detail: 'Encodes H.264 + mixes ducked audio' },
+      { code: '06', label: 'FINAL MP4 + QA', detail: 'Up to 3 minutes + contact sheet' },
+    ];
+
+    registerScene(({ t, frame }) => {
+      ctx.fillStyle = '#F4F1EA';
+      ctx.fillRect(0, 0, width, height);
+
+      const m = 84 * s;
+      ctx.strokeStyle = '#111111';
+      ctx.lineWidth = Math.max(2, 2.5 * s);
+      ctx.beginPath();
+      ctx.moveTo(m, height * 0.105);
+      ctx.lineTo(width - m, height * 0.105);
+      ctx.stroke();
+
+      ctx.fillStyle = '#E03E2D';
+      ctx.font = `700 ${Math.round(28 * s)}px "Inter", "DejaVu Sans", sans-serif`;
+      ctx.textAlign = 'left';
+      ctx.fillText(props.index || '05 / ARCHITECTURE', m, height * 0.088);
+
+      ctx.fillStyle = '#111111';
+      ctx.textAlign = 'right';
+      ctx.fillText(`FRAME ${String(frame).padStart(4, '0')}`, width - m, height * 0.088);
+
+      ctx.textAlign = 'left';
+      ctx.font = `900 ${Math.round(74 * s)}px "Inter", "DejaVu Sans", sans-serif`;
+      ctx.fillText(props.title || 'Under the Hood', m, height * 0.18);
+
+      const startY = height * 0.24;
+      const gapY = height * 0.108;
+      const boxW = width - m * 2;
+      const boxH = 128 * s;
+
+      // Active pulse travels down the pipeline continuously
+      const activeIdx = Math.floor((t * 0.65) % nodes.length);
+
+      nodes.forEach((n, i) => {
+        const p = easeOutCubic(clamp((t - i * 0.35) / 0.55, 0, 1));
+        const y = startY + i * gapY + (1 - p) * 24 * s;
+        const isActive = i === activeIdx;
+
+        // Vertical connector
+        if (i < nodes.length - 1) {
+          ctx.strokeStyle = '#111111';
+          ctx.lineWidth = Math.max(2, 3 * s);
+          ctx.beginPath();
+          ctx.moveTo(width / 2, y + boxH);
+          ctx.lineTo(width / 2, y + gapY);
+          ctx.stroke();
+        }
+
+        ctx.save();
+        ctx.globalAlpha = p;
+        ctx.fillStyle = isActive ? '#111111' : '#FFFFFF';
+        ctx.strokeStyle = '#111111';
+        ctx.lineWidth = Math.max(2, 3.5 * s);
+        ctx.fillRect(m, y, boxW, boxH);
+        ctx.strokeRect(m, y, boxW, boxH);
+
+        // Index badge
+        ctx.fillStyle = isActive ? '#E03E2D' : '#111111';
+        ctx.fillRect(m, y, 96 * s, boxH);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = `800 ${Math.round(32 * s)}px "Inter", "DejaVu Sans", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(n.code, m + 48 * s, y + boxH / 2);
+
+        // Label + detail
+        ctx.textAlign = 'left';
+        ctx.fillStyle = isActive ? '#F4F1EA' : '#111111';
+        ctx.font = `800 ${Math.round(34 * s)}px "Inter", "DejaVu Sans", sans-serif`;
+        ctx.fillText(n.label, m + 124 * s, y + boxH * 0.38);
+
+        ctx.fillStyle = isActive ? '#C8C5BC' : '#555555';
+        ctx.font = `500 ${Math.round(25 * s)}px "Inter", "DejaVu Sans", sans-serif`;
+        ctx.fillText(n.detail, m + 124 * s, y + boxH * 0.72);
+        ctx.restore();
+      });
+    });
+  </script>
+</body>
+</html>

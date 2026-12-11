@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #EAE8E2;
+      color: #141414;
+      font-family: "Inter", "Helvetica Neue", "DejaVu Sans", sans-serif;
+    }
+    .topbar {
+      position: fixed;
+      top: 6vh; left: 8vw; right: 8vw;
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 2px solid #141414;
+      padding-bottom: 1.8vh;
+      font-size: 2.6vw;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      z-index: 10;
+    }
+    .idx { color: #FF4D00; }
+    .hud {
+      position: fixed;
+      left: 8vw; right: 8vw; bottom: 8vh;
+      border-top: 2px solid #141414;
+      padding-top: 2.4vh;
+      z-index: 10;
+    }
+    .headline {
+      font-size: 9.2vw;
+      font-weight: 900;
+      letter-spacing: -0.035em;
+      line-height: 1.0;
+      color: #141414;
+    }
+    .sub {
+      margin-top: 1.4vh;
+      font-size: 3.3vw;
+      font-weight: 600;
+      color: #4A4A46;
+      letter-spacing: 0.01em;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <span class="idx" id="idx">03 / THREE.JS 3D</span>
+    <span>MATTE STUDIO RENDER</span>
+  </div>
+  <div class="hud" id="hud">
+    <div class="headline" id="headline">Real-Time 3D.</div>
+    <div class="sub" id="sub">Pure code. Up to 3 minutes.</div>
+  </div>
+  <script type="module">
+    import { registerScene, getSceneConfig } from '/@omniframe/runtime/bridge.js';
+    import { easeOutCubic, clamp } from '/@omniframe/runtime/easing.js';
+    import * as THREE from '/@omniframe/three/build/three.module.js';
+
+    const { width, height, props } = getSceneConfig();
+    document.getElementById('idx').textContent = props.index || '03 / THREE.JS 3D';
+    document.getElementById('headline').textContent = props.headline || 'Real-Time 3D.';
+    document.getElementById('sub').textContent = props.sub || 'Pure code. Up to 3 minutes.';
+    const hud = document.getElementById('hud');
+
+    // Industrial-design Dieter Rams / Teenage Engineering matte studio setup (zero neon slop)
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      preserveDrawingBuffer: true,
+    });
+    renderer.setSize(width, height, false);
+    renderer.setPixelRatio(1);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    renderer.domElement.style.cssText = 'width:100%;height:100%;display:block;';
+    document.body.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xEAE8E2);
+
+    const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 100);
+
+    // Soft daylight architectural lighting (no colored neon point lights)
+    scene.add(new THREE.HemisphereLight(0xFFFFFF, 0xBDB9AE, 1.25));
+    const key = new THREE.DirectionalLight(0xFFFDF8, 1.8);
+    key.position.set(5, 8, 6);
+    scene.add(key);
+    const fill = new THREE.DirectionalLight(0xE2E5EC, 0.7);
+    fill.position.set(-6, 3, -4);
+    scene.add(fill);
+
+    // Precision mechanical assembly
+    const assembly = new THREE.Group();
+    assembly.position.y = 0.58;
+    scene.add(assembly);
+
+    const matteCharcoal = new THREE.MeshStandardMaterial({ color: 0x1D1D1F, roughness: 0.65, metalness: 0.15 });
+    const brushedAlum = new THREE.MeshStandardMaterial({ color: 0xD4D2CB, roughness: 0.35, metalness: 0.55 });
+    const signalOrange = new THREE.MeshStandardMaterial({ color: 0xFF4D00, roughness: 0.42, metalness: 0.08 });
+
+    // Base chassis disc
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.62, 0.34, 64), brushedAlum);
+    assembly.add(base);
+
+    // Outer precision knurled ring (24 tactile notches)
+    const notchGeo = new THREE.BoxGeometry(0.11, 0.30, 0.20);
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      const notch = new THREE.Mesh(notchGeo, matteCharcoal);
+      notch.position.set(Math.cos(a) * 1.60, 0.02, Math.sin(a) * 1.60);
+      notch.rotation.y = -a;
+      assembly.add(notch);
+    }
+
+    // Inner rotating charcoal dial
+    const dialGroup = new THREE.Group();
+    dialGroup.position.y = 0.32;
+    assembly.add(dialGroup);
+
+    const dial = new THREE.Mesh(new THREE.CylinderGeometry(1.02, 1.08, 0.36, 64), matteCharcoal);
+    dialGroup.add(dial);
+
+    // Single tactile International Orange indicator pin
+    const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.24, 32), signalOrange);
+    pin.position.set(0.68, 0.18, 0);
+    dialGroup.add(pin);
+
+    // Floating architectural wireframe calibration ring
+    const calRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.88, 0.016, 12, 96),
+      new THREE.MeshBasicMaterial({ color: 0x141414 })
+    );
+    calRing.rotation.x = Math.PI / 2;
+    assembly.add(calRing);
+
+    registerScene(({ t, progress }) => {
+      const intro = easeOutCubic(clamp(t / 0.75, 0, 1));
+      const sc = 0.75 + 0.25 * intro;
+      assembly.scale.set(sc, sc, sc);
+
+      // Smooth precision mechanical rotation
+      assembly.rotation.x = 0.55 + Math.sin(t * 0.7) * 0.12;
+      assembly.rotation.z = -0.18 + progress * 0.36;
+      dialGroup.rotation.y = progress * Math.PI * 1.5;
+      calRing.rotation.y = -progress * 0.8;
+
+      // Clean architectural camera sweep
+      const angle = -0.35 + progress * 0.75;
+      camera.position.set(Math.sin(angle) * 7.8, 2.8 - progress * 0.45, Math.cos(angle) * 7.8);
+      camera.lookAt(0, 0.25, 0);
+
+      renderer.render(scene, camera);
+
+      const hudP = easeOutCubic(clamp((t - 0.18) / 0.45, 0, 1));
+      hud.style.opacity = String(hudP);
+      hud.style.transform = `translate3d(0, ${((1 - hudP) * 24).toFixed(2)}px, 0)`;
+    });
+  </script>
+</body>
+</html>

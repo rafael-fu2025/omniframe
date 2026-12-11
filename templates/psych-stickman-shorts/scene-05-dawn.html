@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #121214; }
+    canvas { display: block; width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <script type="module">
+    import { registerScene, getSceneConfig } from '/@omniframe/runtime/bridge.js';
+    import { easeOutCubic, easeInOutCubic, clamp, lerp, spring } from '/@omniframe/runtime/easing.js';
+    import { drawStickman } from '/@omniframe/adapters/stickman.js';
+    import { mountFilmGrain } from '/@omniframe/adapters/ae-fx.js';
+
+    const { width, height } = getSceneConfig();
+    const canvas = document.getElementById('c');
+    canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    const s = width / 720;
+    const grain = mountFilmGrain({ opacity: 0.05, scale: 4 });
+
+    function drawHeart(x, y, size, color) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(0, size * 0.35);
+      ctx.bezierCurveTo(-size, -size * 0.35, -size * 0.55, -size * 1.15, 0, -size * 0.42);
+      ctx.bezierCurveTo(size * 0.55, -size * 1.15, size, -size * 0.35, 0, size * 0.35);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    registerScene(({ t, frame, duration }) => {
+      grain.update(frame);
+
+      // Warm emotional dawn shift from dark charcoal -> warm sketchbook ivory at t = 2.5s
+      const dawn = easeInOutCubic(clamp((t - 2.35) / 1.35, 0, 1));
+      const bgR = Math.round(lerp(18, 245, dawn));
+      const bgG = Math.round(lerp(18, 240, dawn));
+      const bgB = Math.round(lerp(20, 230, dawn));
+      ctx.fillStyle = `rgb(${bgR},${bgG},${bgB})`;
+      ctx.fillRect(0, 0, width, height);
+
+      const inkR = Math.round(lerp(244, 18, dawn));
+      const inkG = Math.round(lerp(241, 18, dawn));
+      const inkB = Math.round(lerp(234, 20, dawn));
+      const ink = `rgb(${inkR},${inkG},${inkB})`;
+
+      const cx = width / 2;
+      const floorY = height * 0.64;
+
+      ctx.strokeStyle = `rgba(${inkR},${inkG},${inkB},0.35)`;
+      ctx.lineWidth = 3 * s;
+      ctx.beginPath();
+      ctx.moveTo(width * 0.10, floorY + 10 * s);
+      ctx.lineTo(width * 0.90, floorY + 10 * s);
+      ctx.stroke();
+
+      // Self-hug / hands-over-heart calm pose as dawn arrives
+      const hugPose = {
+        bodyY: Math.sin(t * 2.0) * 3,
+        torsoLean: 0,
+        headTilt: Math.sin(t * 1.4) * 0.04,
+        lShoulder: lerp(0.32, 0.55, dawn),
+        lElbow: lerp(0.3, -1.65, dawn),
+        rShoulder: lerp(-0.32, -0.55, dawn),
+        rElbow: lerp(-0.3, 1.65, dawn),
+        lHip: -0.14, lKnee: 0.05, rHip: 0.14, rKnee: 0.05,
+      };
+
+      drawStickman(ctx, {
+        x: cx, y: floorY, scale: 1.08 * s,
+        pose: hugPose,
+        color: ink, accent: '#E03E2D',
+        lineWidth: 9, expression: dawn > 0.35 ? 'happy' : 'focused',
+      });
+
+      // Warm vermilion heart blooming inside Stickman's chest as they embrace themselves
+      const heartS = spring(t - 3.1, { stiffness: 150, damping: 14 });
+      if (heartS > 0.01) {
+        const beat = 1 + Math.sin(t * 4.5) * 0.08;
+        drawHeart(cx, floorY - 178 * s, 26 * s * heartS * beat, '#E03E2D');
+
+        // Expanding gentle concentric calm rings
+        for (let r = 0; r < 2; r++) {
+          const rp = ((t - 3.1 + r * 0.9) % 1.8) / 1.8;
+          if (rp > 0) {
+            ctx.save();
+            ctx.strokeStyle = `rgba(224, 62, 45, ${((1 - rp) * 0.35).toFixed(3)})`;
+            ctx.lineWidth = 2.5 * s;
+            ctx.beginPath();
+            ctx.arc(cx, floorY - 178 * s, (35 + rp * 170) * s, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+      }
+
+      // Captions synced to 35.75s -> 44.5s
+      ctx.font = `900 ${Math.round(38 * s)}px "Inter", "DejaVu Sans", sans-serif`;
+      ctx.textAlign = 'center';
+      const endFade = 1 - easeOutCubic(clamp((t - (duration - 0.75)) / 0.75, 0, 1));
+      ctx.globalAlpha = endFade;
+      if (t < 2.6) {
+        ctx.fillStyle = '#F4F1EA';
+        ctx.fillText("But they weren't", width / 2, height * 0.78);
+        ctx.fillStyle = '#E85D43';
+        ctx.fillText('the love you needed.', width / 2, height * 0.828);
+      } else if (t < 4.8) {
+        ctx.fillStyle = ink;
+        ctx.fillText('They were the trigger', width / 2, height * 0.78);
+        ctx.fillStyle = '#E03E2D';
+        ctx.fillText('that revealed...', width / 2, height * 0.828);
+      } else {
+        ctx.fillStyle = '#E03E2D';
+        ctx.fillText('the love you still needed', width / 2, height * 0.78);
+        ctx.fillStyle = ink;
+        ctx.fillText('to give yourself.', width / 2, height * 0.828);
+      }
+      ctx.globalAlpha = 1;
+    });
+  </script>
+</body>
+</html>

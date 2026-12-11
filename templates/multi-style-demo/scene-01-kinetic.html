@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #F4F1EA;
+      color: #111111;
+      font-family: "Inter", "Helvetica Neue", "DejaVu Sans", sans-serif;
+    }
+    .page {
+      position: relative;
+      width: 100%; height: 100%;
+      padding: 8vh 8vw;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #111111;
+      padding-bottom: 2vh;
+      font-size: 2.6vw;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+    }
+    .dot {
+      display: inline-block;
+      width: 2vw; height: 2vw;
+      background: #E03E2D;
+      border-radius: 50%;
+      margin-right: 1.5vw;
+      vertical-align: middle;
+    }
+    .hero {
+      display: flex;
+      flex-direction: column;
+      gap: 2.2vh;
+    }
+    .line-mask {
+      overflow: hidden;
+      padding-bottom: 0.8vh;
+    }
+    .line-text {
+      display: flex;
+      gap: 2.5vw;
+      font-size: 11.8vw;
+      font-weight: 900;
+      line-height: 0.96;
+      letter-spacing: -0.04em;
+      will-change: transform;
+    }
+    .accent {
+      color: #E03E2D;
+    }
+    .rule {
+      height: 0.9vw;
+      background: #111111;
+      transform-origin: left center;
+    }
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      border-top: 2px solid #111111;
+      padding-top: 2vh;
+      font-size: 2.4vw;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: #444444;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="topbar">
+      <span><span class="dot"></span><span id="idx">01 / ENGINE</span></span>
+      <span>OMNIFRAME</span>
+    </div>
+    <div class="hero" id="hero"></div>
+    <div>
+      <div class="rule" id="rule"></div>
+      <div class="footer" style="margin-top: 2.2vh;">
+        <span>SWISS EDITORIAL TYPOGRAPHY</span>
+        <span id="tc">00:00.00</span>
+      </div>
+    </div>
+  </div>
+  <script type="module">
+    import { registerScene, getSceneConfig } from '/@omniframe/runtime/bridge.js';
+    import { easeOutCubic, clamp } from '/@omniframe/runtime/easing.js';
+
+    const { props } = getSceneConfig();
+    document.getElementById('idx').textContent = props.index || '01 / ENGINE';
+    const lines = props.lines || ['ONE ENGINE.', 'ANY STYLE.', 'ZERO SLOP.'];
+    const accentWord = (props.accentWord || 'ZERO').toUpperCase();
+
+    const hero = document.getElementById('hero');
+    const rule = document.getElementById('rule');
+    const tc = document.getElementById('tc');
+
+    const lineEls = lines.map((line) => {
+      const mask = document.createElement('div');
+      mask.className = 'line-mask';
+      const inner = document.createElement('div');
+      inner.className = 'line-text';
+      line.split(/\s+/).forEach((w) => {
+        const s = document.createElement('span');
+        s.textContent = w;
+        if (w.replace(/[^A-Z0-9]/gi, '').toUpperCase() === accentWord) {
+          s.className = 'accent';
+        }
+        inner.appendChild(s);
+      });
+      mask.appendChild(inner);
+      hero.appendChild(mask);
+      return inner;
+    });
+
+    registerScene(({ t }) => {
+      lineEls.forEach((el, i) => {
+        const p = easeOutCubic(clamp((t - (0.12 + i * 0.22)) / 0.42, 0, 1));
+        el.style.transform = `translate3d(0, ${((1 - p) * 115).toFixed(2)}%, 0)`;
+      });
+      const rP = easeOutCubic(clamp((t - 0.85) / 0.65, 0, 1));
+      rule.style.transform = `scaleX(${rP.toFixed(4)})`;
+      tc.textContent = `00:${t.toFixed(2).padStart(5, '0')}`;
+    });
+  </script>
+</body>
+</html>

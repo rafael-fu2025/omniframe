@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #0B0B0D; color: #EDE8DF;
+      font-family: "Georgia", "Times New Roman", serif;
+    }
+    .frame-border {
+      position: fixed; inset: 4.5vh 6vw;
+      border: 1px solid rgba(237, 232, 223, 0.14);
+      pointer-events: none; z-index: 5;
+    }
+    .mirror-line {
+      position: fixed; top: 12vh; bottom: 12vh; left: 50%;
+      width: 1px; background: rgba(237, 232, 223, 0.18);
+      transform-origin: center;
+    }
+    .stage {
+      position: fixed; inset: 0;
+      display: flex; flex-direction: column;
+      justify-content: center; align-items: center;
+      padding: 0 10vw; text-align: center;
+    }
+    .big-word {
+      position: relative;
+      font-size: 13vw; font-style: italic;
+      letter-spacing: 0.04em; color: #EDE8DF;
+    }
+    .big-ghost {
+      position: absolute; inset: 0;
+      color: #D96B43; opacity: 0.38;
+      pointer-events: none;
+    }
+    .sub-phrase {
+      margin-top: 4.5vh;
+      font-size: 6.2vw; line-height: 1.38;
+      color: #CFC9BE;
+    }
+    .sub-phrase em { font-style: italic; color: #EDE8DF; }
+    .final-echo {
+      margin-top: 4vh;
+      font-size: 6.6vw; font-style: italic;
+      color: #D96B43;
+    }
+  </style>
+</head>
+<body>
+  <div class="frame-border"></div>
+  <div class="mirror-line" id="mline"></div>
+  <div class="stage" id="stage">
+    <div class="big-word" id="bw">
+      almost.
+      <span class="big-ghost" id="bg">almost.</span>
+    </div>
+    <div class="sub-phrase" id="sp">
+      your mind started chasing<br/>the version of them
+    </div>
+    <div class="final-echo" id="fe">
+      that only ever existed inside you.
+    </div>
+  </div>
+  <script type="module">
+    import { registerScene } from '/@omniframe/runtime/bridge.js';
+    import { easeOutCubic, clamp } from '/@omniframe/runtime/easing.js';
+    import { mountFilmGrain } from '/@omniframe/adapters/ae-fx.js';
+
+    const grain = mountFilmGrain({ opacity: 0.075, scale: 4 });
+    const mline = document.getElementById('mline');
+    const stage = document.getElementById('stage');
+    const bw = document.getElementById('bw');
+    const bg = document.getElementById('bg');
+    const sp = document.getElementById('sp');
+    const fe = document.getElementById('fe');
+
+    registerScene(({ t, frame, duration }) => {
+      grain.update(frame);
+
+      const fadeOut = 1 - easeOutCubic(clamp((t - (duration - 0.6)) / 0.6, 0, 1));
+      const zoom = 1.0 + (t / duration) * 0.06;
+      stage.style.transform = `scale(${zoom.toFixed(4)})`;
+
+      const ml = easeOutCubic(clamp(t / 1.2, 0, 1));
+      mline.style.transform = `scaleY(${ml.toFixed(3)})`;
+      mline.style.opacity = String(fadeOut);
+
+      // "almost." with slowly separating double-exposure ghost mirage
+      const p1 = easeOutCubic(clamp((t - 0.25) / 1.1, 0, 1));
+      bw.style.opacity = String(p1 * fadeOut);
+      const drift = Math.min(34, t * 4.2);
+      bg.style.transform = `translate3d(${drift.toFixed(1)}px, ${(drift * -0.35).toFixed(1)}px, 0)`;
+      bg.style.opacity = String((0.42 - clamp(t / duration, 0, 1) * 0.22) * p1 * fadeOut);
+
+      // "your mind started chasing the version of them" (starts ~3.8s)
+      const p2 = easeOutCubic(clamp((t - 3.6) / 1.1, 0, 1));
+      sp.style.opacity = String(p2 * fadeOut);
+      sp.style.transform = `translate3d(0, ${((1 - p2) * 20).toFixed(1)}px, 0)`;
+
+      // "that only ever existed inside you." (starts ~6.5s)
+      const p3 = easeOutCubic(clamp((t - 6.4) / 1.1, 0, 1));
+      fe.style.opacity = String(p3 * fadeOut);
+      fe.style.transform = `translate3d(0, ${((1 - p3) * 20).toFixed(1)}px, 0)`;
+    });
+  </script>
+</body>
+</html>

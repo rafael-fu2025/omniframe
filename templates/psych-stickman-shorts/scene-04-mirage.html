@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #121214; }
+    canvas { display: block; width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <script type="module">
+    import { registerScene, getSceneConfig } from '/@omniframe/runtime/bridge.js';
+    import { easeOutCubic, clamp, lerp } from '/@omniframe/runtime/easing.js';
+    import { computePose, drawStickman } from '/@omniframe/adapters/stickman.js';
+    import { mountFilmGrain } from '/@omniframe/adapters/ae-fx.js';
+
+    const { width, height } = getSceneConfig();
+    const canvas = document.getElementById('c');
+    canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    const s = width / 720;
+    const grain = mountFilmGrain({ opacity: 0.06, scale: 4 });
+
+    registerScene(({ t, frame, duration }) => {
+      grain.update(frame);
+      ctx.fillStyle = '#121214';
+      ctx.fillRect(0, 0, width, height);
+
+      const floorY = height * 0.64;
+      ctx.strokeStyle = 'rgba(244,241,234,0.35)';
+      ctx.lineWidth = 3 * s;
+      ctx.beginPath();
+      ctx.moveTo(width * 0.08, floorY + 10 * s);
+      ctx.lineTo(width * 0.92, floorY + 10 * s);
+      ctx.stroke();
+
+      // Stickman A sprinting after a glowing idealized mirage projected from their own mind!
+      const chaseP = easeOutCubic(clamp(t / 6.2, 0, 1));
+      const aX = lerp(width * 0.20, width * 0.44, chaseP);
+      const mirageX = width * 0.74;
+
+      // Subtle dashed projection beam from Stickman A's head to the mirage
+      const beamAlpha = easeOutCubic(clamp((t - 4.0) / 1.5, 0, 1)) * 0.45;
+      if (beamAlpha > 0.01) {
+        ctx.save();
+        ctx.fillStyle = `rgba(232, 93, 67, ${(beamAlpha * 0.25).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(aX + 20 * s, floorY - 220 * s);
+        ctx.lineTo(mirageX + 45 * s, floorY - 310 * s);
+        ctx.lineTo(mirageX + 45 * s, floorY - 20 * s);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Draw Stickman A chasing then stopping in realization
+      drawStickman(ctx, {
+        x: aX, y: floorY, scale: 0.95 * s,
+        pose: t < 6.0 ? computePose('walk', t * 1.45) : computePose('idle', t * 0.6),
+        color: '#F4F1EA', accent: '#E85D43',
+        lineWidth: 9, expression: t < 6.0 ? 'focused' : 'surprised',
+      });
+
+      // Idealized Mirage Stickman with floating golden halo — dissolves into dust at t > 6.5s!
+      const dissolve = easeOutCubic(clamp((t - 6.3) / 2.2, 0, 1));
+      const mirageAlpha = (1 - dissolve) * (0.65 + 0.15 * Math.sin(t * 4));
+      if (mirageAlpha > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = mirageAlpha;
+        // Floating halo
+        ctx.strokeStyle = '#F2C94C';
+        ctx.lineWidth = 4 * s;
+        ctx.beginPath();
+        ctx.ellipse(mirageX, floorY - 275 * s, 32 * s, 9 * s, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        drawStickman(ctx, {
+          x: mirageX, y: floorY - dissolve * 35 * s, scale: 0.95 * s,
+          pose: computePose('wave', t * 0.8),
+          color: '#F2C94C', accent: '#F2C94C',
+          lineWidth: 7, facing: -1, expression: 'happy',
+        });
+        ctx.restore();
+      }
+
+      // Dissolving sparks
+      if (dissolve > 0.05) {
+        for (let i = 0; i < 18; i++) {
+          const px = mirageX + Math.sin(i * 4.1) * (40 + dissolve * 110) * s;
+          const py = floorY - (60 + (i * 13) % 210) * s - dissolve * 80 * s;
+          ctx.fillStyle = `rgba(242, 201, 76, ${((1 - dissolve) * 0.8).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(px, py, 3.5 * s, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Captions synced to 25.9s -> 35.75s
+      ctx.font = `900 ${Math.round(38 * s)}px "Inter", "DejaVu Sans", sans-serif`;
+      ctx.textAlign = 'center';
+      if (t < 3.6) {
+        ctx.fillStyle = '#F4F1EA';
+        ctx.fillText('Memory of ALMOST', width / 2, height * 0.78);
+        ctx.fillStyle = '#F2C94C';
+        ctx.fillText("over who you hoped they'd be,", width / 2, height * 0.828);
+      } else if (t < 6.4) {
+        ctx.fillStyle = '#F4F1EA';
+        ctx.fillText('chasing a version of them', width / 2, height * 0.78);
+        ctx.fillStyle = '#E85D43';
+        ctx.fillText('that was never real...', width / 2, height * 0.828);
+      } else {
+        ctx.fillStyle = '#F4F1EA';
+        ctx.fillText('that only ever existed', width / 2, height * 0.78);
+        ctx.fillStyle = '#E85D43';
+        ctx.fillText('inside you.', width / 2, height * 0.828);
+      }
+    });
+  </script>
+</body>
+</html>

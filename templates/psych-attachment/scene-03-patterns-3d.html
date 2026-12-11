@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #0B0B0D; color: #EDE8DF;
+    }
+    .frame-border {
+      position: fixed; inset: 4.5vh 6vw;
+      border: 1px solid rgba(237, 232, 223, 0.14);
+      pointer-events: none; z-index: 15;
+    }
+    .tag {
+      position: fixed; top: 7vh; left: 0; right: 0;
+      text-align: center;
+      font-family: "Inter", "Helvetica Neue", "DejaVu Sans", sans-serif;
+      font-size: 2.3vw; font-weight: 600;
+      letter-spacing: 0.32em; color: #8C867C;
+      z-index: 20;
+    }
+    .subtitle {
+      position: fixed; bottom: 11vh; left: 10vw; right: 10vw;
+      text-align: center;
+      font-family: "Georgia", "Times New Roman", serif;
+      font-size: 6.4vw; line-height: 1.32;
+      color: #EDE8DF;
+      z-index: 20;
+      text-shadow: 0 4px 24px rgba(0, 0, 0, 0.85);
+    }
+    .subtitle em { font-style: italic; color: #D96B43; }
+  </style>
+</head>
+<body>
+  <div class="frame-border"></div>
+  <div class="tag">FAMILIAR PATTERNS // ATTACHMENT LOOP</div>
+  <div class="subtitle" id="sub"></div>
+  <script type="module">
+    import { registerScene, getSceneConfig } from '/@omniframe/runtime/bridge.js';
+    import { easeOutCubic, clamp } from '/@omniframe/runtime/easing.js';
+    import { mountFilmGrain } from '/@omniframe/adapters/ae-fx.js';
+    import * as THREE from '/@omniframe/three/build/three.module.js';
+
+    const { width, height } = getSceneConfig();
+    const sub = document.getElementById('sub');
+    const grain = mountFilmGrain({ opacity: 0.075, scale: 4 });
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setSize(width, height, false);
+    renderer.setPixelRatio(1);
+    renderer.domElement.style.cssText = 'width:100%;height:100%;display:block;';
+    document.body.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0B0B0D);
+    scene.fog = new THREE.Fog(0x0B0B0D, 7, 19);
+
+    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 60);
+    scene.add(new THREE.AmbientLight(0xEDE8DF, 0.55));
+    const emberLight = new THREE.PointLight(0xD96B43, 6, 16);
+    emberLight.position.set(0, 0.6, 0);
+    scene.add(emberLight);
+
+    // Hypnotic nested orbital memory rings (closed attachment loops)
+    const orbitGroup = new THREE.Group();
+    orbitGroup.position.y = 0.55;
+    scene.add(orbitGroup);
+
+    const rings = [];
+    const ringDefs = [
+      { r: 1.05, tube: 0.012, col: 0xD96B43, rx: 0.7, ry: 0.2, speed: 0.35 },
+      { r: 1.55, tube: 0.010, col: 0xEDE8DF, rx: 1.1, ry: -0.4, speed: -0.25 },
+      { r: 2.05, tube: 0.009, col: 0x8C867C, rx: 0.45, ry: 0.85, speed: 0.20 },
+      { r: 2.55, tube: 0.007, col: 0x55524C, rx: -0.8, ry: 0.35, speed: -0.15 },
+    ];
+    ringDefs.forEach((d) => {
+      const m = new THREE.Mesh(
+        new THREE.TorusGeometry(d.r, d.tube, 12, 120),
+        new THREE.MeshBasicMaterial({ color: d.col, transparent: true, opacity: 0.78 })
+      );
+      m.rotation.set(d.rx, d.ry, 0);
+      orbitGroup.add(m);
+      rings.push({ mesh: m, ...d });
+    });
+
+    // Lone warm ember core & orbiting trapped memory sphere
+    const core = new THREE.Mesh(
+      new THREE.SphereGeometry(0.14, 32, 32),
+      new THREE.MeshBasicMaterial({ color: 0xD96B43 })
+    );
+    orbitGroup.add(core);
+
+    const orbiter = new THREE.Mesh(
+      new THREE.SphereGeometry(0.085, 24, 24),
+      new THREE.MeshBasicMaterial({ color: 0xEDE8DF })
+    );
+    orbitGroup.add(orbiter);
+
+    // Subtle filament starfield
+    const pCount = 220;
+    const pPos = new Float32Array(pCount * 3);
+    for (let i = 0; i < pCount; i++) {
+      const a = ((i * 137.5) * Math.PI) / 180;
+      const r = 2.8 + (i % 15) * 0.45;
+      pPos[i * 3] = Math.cos(a) * r;
+      pPos[i * 3 + 1] = ((i % 21) - 10) * 0.42;
+      pPos[i * 3 + 2] = Math.sin(a) * r - 1;
+    }
+    const pGeo = new THREE.BufferGeometry();
+    pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+    const dust = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0xEDE8DF, size: 0.035, transparent: true, opacity: 0.35 }));
+    scene.add(dust);
+
+    // Subtitles timed to voiceover window (11.4s -> 25.9s => local t = 0 -> 14.5s)
+    const cues = [
+      { start: 0.3, end: 3.3, html: 'your brain got stuck on the <em>idea</em> of them' },
+      { start: 3.4, end: 7.2, html: 'because your nervous system doesn’t attach to <em>reality.</em>' },
+      { start: 7.3, end: 10.6, html: 'It attaches to <em>patterns</em> that feel familiar.' },
+      { start: 10.7, end: 14.1, html: 'And if that pattern was <em>pain</em> — so you stay.' },
+    ];
+
+    registerScene(({ t, frame, duration }) => {
+      grain.update(frame);
+
+      rings.forEach((r) => {
+        r.mesh.rotation.z = t * r.speed;
+        r.mesh.rotation.x = r.rx + Math.sin(t * 0.25) * 0.12;
+      });
+
+      // Orbiter keeps pulling away slightly, then snapping back into the closed loop
+      const orbitA = t * 1.15;
+      const pull = 1.55 + Math.sin(t * 0.9) * 0.35;
+      orbiter.position.set(Math.cos(orbitA) * pull, Math.sin(orbitA * 0.7) * 0.65, Math.sin(orbitA) * pull);
+
+      const pulse = 1 + Math.sin(t * 2.2) * 0.14;
+      core.scale.set(pulse, pulse, pulse);
+      dust.rotation.y = t * 0.04;
+
+      const camA = -0.3 + (t / duration) * 0.95;
+      const camR = 7.4 - (t / duration) * 1.1;
+      camera.position.set(Math.sin(camA) * camR, 1.3 + Math.sin(t * 0.3) * 0.25, Math.cos(camA) * camR);
+      camera.lookAt(0, 0.35, 0);
+      renderer.render(scene, camera);
+
+      const active = cues.find((c) => t >= c.start && t <= c.end);
+      if (active) {
+        const fi = easeOutCubic(clamp((t - active.start) / 0.55, 0, 1));
+        const fo = 1 - easeOutCubic(clamp((t - (active.end - 0.45)) / 0.45, 0, 1));
+        sub.innerHTML = active.html;
+        sub.style.opacity = String(fi * fo);
+        sub.style.transform = `translate3d(0, ${((1 - fi) * 14).toFixed(1)}px, 0)`;
+      } else {
+        sub.style.opacity = '0';
+      }
+    });
+  </script>
+</body>
+</html>

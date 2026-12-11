@@ -1,0 +1,48 @@
+{
+  "name": "psych-attachment-film-essay",
+  "preset": "9:16-hd",
+  "fps": 24,
+  "maxDuration": 180,
+  "concurrency": 3,
+  "crf": 18,
+  "audio": {
+    "voiceover": "assets/vo.wav",
+    "music": "assets/score.mp3",
+    "musicVolume": 0.30,
+    "fadeIn": 0.6,
+    "fadeOut": 2.4,
+    "normalizeLufs": true
+  },
+  "scenes": [
+    {
+      "id": "act1-opening",
+      "file": "scene-01-opening.html",
+      "duration": 6.4,
+      "transition": { "type": "none", "duration": 0 }
+    },
+    {
+      "id": "act2-consistency",
+      "file": "scene-02-consistency.html",
+      "duration": 5.0,
+      "transition": { "type": "none", "duration": 0 }
+    },
+    {
+      "id": "act3-patterns-3d",
+      "file": "scene-03-patterns-3d.html",
+      "duration": 14.5,
+      "transition": { "type": "none", "duration": 0 }
+    },
+    {
+      "id": "act4-illusion",
+      "file": "scene-04-illusion.html",
+      "duration": 9.85,
+      "transition": { "type": "none", "duration": 0 }
+    },
+    {
+      "id": "act5-resolution",
+      "file": "scene-05-resolution.html",
+      "duration": 8.75,
+      "transition": { "type": "none", "duration": 0 }
+    }
+  ]
+}

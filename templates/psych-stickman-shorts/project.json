@@ -1,0 +1,48 @@
+{
+  "name": "psych-stickman-shorts",
+  "preset": "9:16-hd",
+  "fps": 24,
+  "maxDuration": 180,
+  "concurrency": 3,
+  "crf": 18,
+  "audio": {
+    "voiceover": "../psych-attachment/assets/vo.wav",
+    "music": "../psych-attachment/assets/score.mp3",
+    "musicVolume": 0.28,
+    "fadeIn": 0.5,
+    "fadeOut": 2.2,
+    "normalizeLufs": true
+  },
+  "scenes": [
+    {
+      "id": "s1-cant-let-go",
+      "file": "scene-01-tether.html",
+      "duration": 6.4,
+      "transition": { "type": "none", "duration": 0 }
+    },
+    {
+      "id": "s2-inconsistency",
+      "file": "scene-02-flicker.html",
+      "duration": 5.0,
+      "transition": { "type": "none", "duration": 0 }
+    },
+    {
+      "id": "s3-pattern-loop",
+      "file": "scene-03-loop.html",
+      "duration": 14.5,
+      "transition": { "type": "none", "duration": 0 }
+    },
+    {
+      "id": "s4-chasing-mirage",
+      "file": "scene-04-mirage.html",
+      "duration": 9.85,
+      "transition": { "type": "none", "duration": 0 }
+    },
+    {
+      "id": "s5-self-love",
+      "file": "scene-05-dawn.html",
+      "duration": 8.75,
+      "transition": { "type": "none", "duration": 0 }
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #0F0F10; }
+    canvas { display: block; width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <script type="module">
+    import { registerScene, getSceneConfig } from '/@omniframe/runtime/bridge.js';
+
+    const { width, height, props } = getSceneConfig();
+    const canvas = document.getElementById('c');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    const s = width / 1080;
+
+    registerScene(({ t }) => {
+      ctx.fillStyle = '#0F0F10';
+      ctx.fillRect(0, 0, width, height);
+
+      const m = 84 * s;
+      ctx.strokeStyle = '#F4F1EA';
+      ctx.lineWidth = Math.max(2, 2.5 * s);
+      ctx.beginPath();
+      ctx.moveTo(m, height * 0.105);
+      ctx.lineTo(width - m, height * 0.105);
+      ctx.stroke();
+
+      ctx.fillStyle = '#E03E2D';
+      ctx.font = `700 ${Math.round(28 * s)}px "Inter", "DejaVu Sans", sans-serif`;
+      ctx.textAlign = 'left';
+      ctx.fillText(props.index || '08 / BROADCAST AUDIO', m, height * 0.088);
+
+      ctx.fillStyle = '#F4F1EA';
+      ctx.textAlign = 'right';
+      ctx.fillText('-14 LUFS TARGET', width - m, height * 0.088);
+
+      ctx.textAlign = 'left';
+      ctx.font = `900 ${Math.round(72 * s)}px "Inter", "DejaVu Sans", sans-serif`;
+      ctx.fillText(props.title || 'TTS + Auto-Ducking', m, height * 0.185);
+
+      ctx.fillStyle = '#A8A59D';
+      ctx.font = `500 ${Math.round(32 * s)}px "Inter", "DejaVu Sans", sans-serif`;
+      ctx.fillText(props.sub || 'Sidechain compression normalized to -14 LUFS.', m, height * 0.23);
+
+      const barCount = 42;
+      const trackW = width - m * 2;
+      const barW = trackW / barCount;
+
+      // Simulated speech bursts so music ducks visually whenever narrator speaks
+      const speechEnvelope = (xPhase) => {
+        const wave = Math.sin(xPhase * 1.7) * Math.sin(xPhase * 0.65);
+        return Math.max(0, wave);
+      };
+
+      const drawTrack = (label, baseY, color, isDucked) => {
+        ctx.fillStyle = '#F4F1EA';
+        ctx.font = `700 ${Math.round(26 * s)}px "Inter", "DejaVu Sans", sans-serif`;
+        ctx.textAlign = 'left';
+        ctx.fillText(label, m, baseY - 135 * s);
+
+        ctx.strokeStyle = '#2B2B2E';
+        ctx.lineWidth = Math.max(1.5, 2 * s);
+        ctx.beginPath();
+        ctx.moveTo(m, baseY);
+        ctx.lineTo(width - m, baseY);
+        ctx.stroke();
+
+        for (let i = 0; i < barCount; i++) {
+          const ph = t * 4.5 + i * 0.28;
+          const sp = speechEnvelope(ph);
+          let amp;
+          if (!isDucked) {
+            amp = (0.12 + sp * 0.88) * (0.65 + 0.35 * Math.abs(Math.sin(ph * 2.3)));
+          } else {
+            // Music bed automatically dips when speech envelope is high
+            const duckFactor = 1 - sp * 0.68;
+            amp = (0.45 + 0.35 * Math.abs(Math.cos(ph * 1.4))) * duckFactor;
+          }
+          const h = amp * 195 * s;
+          ctx.fillStyle = color;
+          ctx.fillRect(m + i * barW + 3 * s, baseY - h / 2, barW - 7 * s, h);
+        }
+      };
+
+      drawTrack('CH 01 · NEURAL VOICEOVER (TTS)', height * 0.43, '#F4F1EA', false);
+      drawTrack('CH 02 · INSTRUMENTAL BGM (SIDECHAIN DUCKED)', height * 0.66, '#E03E2D', true);
+
+      // Clean broadcast loudness status bar at bottom
+      const meterY = height * 0.82;
+      ctx.strokeStyle = '#F4F1EA';
+      ctx.lineWidth = Math.max(2, 2.5 * s);
+      ctx.strokeRect(m, meterY, trackW, 64 * s);
+      const lufsFill = 0.72 + Math.sin(t * 3.1) * 0.06;
+      ctx.fillStyle = '#E03E2D';
+      ctx.fillRect(m + 6 * s, meterY + 6 * s, (trackW - 12 * s) * lufsFill, 52 * s);
+
+      ctx.fillStyle = '#F4F1EA';
+      ctx.font = `700 ${Math.round(24 * s)}px "Inter", "DejaVu Sans", sans-serif`;
+      ctx.fillText('EBU R128 INTEGRATED LOUDNESS: -14.0 LUFS  ·  TRUE PEAK: -1.5 dBTP', m, meterY + 106 * s);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #0B0B0D; }
+    canvas { display: block; width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <script type="module">
+    import { registerScene, getSceneConfig } from '/@omniframe/runtime/bridge.js';
+    import { easeOutCubic, easeInOutCubic, clamp, lerp } from '/@omniframe/runtime/easing.js';
+    import { mountFilmGrain } from '/@omniframe/adapters/ae-fx.js';
+
+    const { width, height } = getSceneConfig();
+    const canvas = document.getElementById('c');
+    canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    const s = width / 720;
+    const grain = mountFilmGrain({ opacity: 0.055, scale: 4 });
+
+    registerScene(({ t, frame, duration }) => {
+      grain.update(frame);
+
+      // Emotional light transition: dark charcoal -> warm archival bone dawn at t = 2.6s
+      const dawn = easeInOutCubic(clamp((t - 2.45) / 1.35, 0, 1));
+      const bgR = Math.round(lerp(11, 243, dawn));
+      const bgG = Math.round(lerp(11, 239, dawn));
+      const bgB = Math.round(lerp(13, 230, dawn));
+      ctx.fillStyle = `rgb(${bgR},${bgG},${bgB})`;
+      ctx.fillRect(0, 0, width, height);
+
+      const inkR = Math.round(lerp(237, 20, dawn));
+      const inkG = Math.round(lerp(232, 20, dawn));
+      const inkB = Math.round(lerp(223, 22, dawn));
+      const inkColor = `rgb(${inkR},${inkG},${inkB})`;
+
+      // Subtle architectural frame
+      ctx.strokeStyle = `rgba(${inkR},${inkG},${inkB},0.16)`;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(width * 0.06, height * 0.045, width * 0.88, height * 0.91);
+
+      // Part 1 (0.0 -> 2.5s): "They weren't the love you needed."
+      const p1In = easeOutCubic(clamp((t - 0.2) / 0.75, 0, 1));
+      const p1Out = 1 - easeOutCubic(clamp((t - 2.15) / 0.55, 0, 1));
+      if (p1In * p1Out > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = p1In * p1Out;
+        ctx.fillStyle = '#EDE8DF';
+        ctx.font = `400 ${Math.round(46 * s)}px "Georgia", "Times New Roman", serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText("But they weren’t", width / 2, height * 0.46 + (1 - p1In) * 18 * s);
+        ctx.font = `italic 400 ${Math.round(50 * s)}px "Georgia", "Times New Roman", serif`;
+        ctx.fillStyle = '#D96B43';
+        ctx.fillText('the love you needed.', width / 2, height * 0.525 + (1 - p1In) * 18 * s);
+        ctx.restore();
+      }
+
+      // Calm, unbroken harmonic sine wave emerging in the warm dawn (healing the broken pulse of Act 2!)
+      if (dawn > 0.02) {
+        const cy = height * 0.62;
+        const lx = width * 0.13;
+        const rx = width * 0.87;
+        ctx.save();
+        ctx.globalAlpha = dawn * 0.55;
+        ctx.strokeStyle = '#C85A32';
+        ctx.lineWidth = 2.2 * s;
+        ctx.beginPath();
+        for (let i = 0; i <= 140; i++) {
+          const u = i / 140;
+          const x = lx + u * (rx - lx);
+          const env = Math.sin(u * Math.PI);
+          const y = cy + Math.sin(u * Math.PI * 3.5 - t * 2.2) * 26 * s * env;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Part 2 (3.0 -> end): "They were the trigger that revealed / the love you still needed to give yourself."
+      const p2 = easeOutCubic(clamp((t - 3.0) / 0.95, 0, 1));
+      const p3 = easeOutCubic(clamp((t - 4.7) / 1.1, 0, 1));
+      const endFade = 1 - easeOutCubic(clamp((t - (duration - 0.85)) / 0.85, 0, 1));
+
+      if (p2 > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = p2 * endFade;
+        ctx.fillStyle = inkColor;
+        ctx.font = `400 ${Math.round(42 * s)}px "Georgia", "Times New Roman", serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText('They were the trigger that revealed', width / 2, height * 0.37 + (1 - p2) * 18 * s);
+        ctx.restore();
+      }
+
+      if (p3 > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = p3 * endFade;
+        ctx.fillStyle = '#C85A32';
+        ctx.font = `italic 400 ${Math.round(54 * s)}px "Georgia", "Times New Roman", serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText('the love you still needed', width / 2, height * 0.455 + (1 - p3) * 18 * s);
+        ctx.fillStyle = '#141416';
+        ctx.font = `400 ${Math.round(54 * s)}px "Georgia", "Times New Roman", serif`;
+        ctx.fillText('to give yourself.', width / 2, height * 0.52 + (1 - p3) * 18 * s);
+        ctx.restore();
+      }
+    });
+  </script>
+</body>
+</html>

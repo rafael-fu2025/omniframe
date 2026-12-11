@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #121214; }
+    canvas { display: block; width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <script type="module">
+    import { registerScene, getSceneConfig } from '/@omniframe/runtime/bridge.js';
+    import { easeOutCubic, clamp, lerp } from '/@omniframe/runtime/easing.js';
+    import { computePose, drawStickman } from '/@omniframe/adapters/stickman.js';
+    import { mountFilmGrain } from '/@omniframe/adapters/ae-fx.js';
+
+    const { width, height } = getSceneConfig();
+    const canvas = document.getElementById('c');
+    canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    const s = width / 720;
+    const grain = mountFilmGrain({ opacity: 0.06, scale: 4 });
+
+    function drawHeart(x, y, size, color) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(0, size * 0.35);
+      ctx.bezierCurveTo(-size, -size * 0.35, -size * 0.55, -size * 1.15, 0, -size * 0.42);
+      ctx.bezierCurveTo(size * 0.55, -size * 1.15, size, -size * 0.35, 0, size * 0.35);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawShortsCaption(text, highlight, y, alpha) {
+      if (alpha <= 0.01) return;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.font = `900 ${Math.round(42 * s)}px "Inter", "Helvetica Neue", "DejaVu Sans", sans-serif`;
+      ctx.textAlign = 'center';
+      const lines = text.split('\n');
+      lines.forEach((line, idx) => {
+        const ly = y + idx * 54 * s;
+        ctx.fillStyle = (highlight && line.toLowerCase().includes(highlight.toLowerCase())) ? '#E85D43' : '#F4F1EA';
+        ctx.fillText(line, width / 2, ly);
+      });
+      ctx.restore();
+    }
+
+    registerScene(({ t, frame, duration }) => {
+      grain.update(frame);
+
+      // Matte charcoal sketchbook Shorts canvas
+      ctx.fillStyle = '#121214';
+      ctx.fillRect(0, 0, width, height);
+
+      // Subtle slow zoom-in camera
+      const zoom = 1.0 + (t / duration) * 0.09;
+      ctx.save();
+      ctx.translate(width / 2, height * 0.52);
+      ctx.scale(zoom, zoom);
+      ctx.translate(-width / 2, -height * 0.52);
+
+      const floorY = height * 0.64;
+      ctx.strokeStyle = 'rgba(244,241,234,0.35)';
+      ctx.lineWidth = 3 * s;
+      ctx.beginPath();
+      ctx.moveTo(width * 0.08, floorY + 10 * s);
+      ctx.lineTo(width * 0.92, floorY + 10 * s);
+      ctx.stroke();
+
+      // Stickman A (you) on left, reaching forward
+      const aX = width * 0.27;
+      const reachPose = {
+        bodyY: Math.sin(t * 2.4) * 3,
+        torsoLean: 0.16,
+        headTilt: 0.06,
+        lShoulder: 0.35, lElbow: 0.4,
+        rShoulder: -1.35 + Math.sin(t * 3) * 0.06, rElbow: -0.15,
+        lHip: -0.16, lKnee: 0.06, rHip: 0.2, rKnee: 0.08,
+      };
+
+      // Stickman B (them) walking further away to the right, fading like a ghost
+      const bX = lerp(width * 0.55, width * 0.80, easeOutCubic(clamp(t / duration, 0, 1)));
+      const bAlpha = lerp(0.75, 0.28, clamp(t / duration, 0, 1));
+
+      // Stretching red tether connecting Stickman A's chest to Stickman B's back
+      ctx.save();
+      ctx.strokeStyle = '#E85D43';
+      ctx.lineWidth = 2.6 * s;
+      ctx.setLineDash([10 * s, 8 * s]);
+      ctx.beginPath();
+      ctx.moveTo(aX + 32 * s, floorY - 145 * s);
+      const sag = 35 * s * (1 - clamp(t / duration, 0, 1) * 0.6);
+      ctx.quadraticCurveTo((aX + bX) / 2, floorY - 145 * s + sag, bX - 18 * s, floorY - 145 * s);
+      ctx.stroke();
+      ctx.restore();
+
+      // Draw Stickman A (crisp bone chalk)
+      drawStickman(ctx, {
+        x: aX, y: floorY, scale: 0.95 * s,
+        pose: reachPose,
+        color: '#F4F1EA', accent: '#E85D43',
+        lineWidth: 9, expression: 'focused',
+      });
+
+      // Small pulsing heart near Stickman A's outstretched hand
+      const hb = 1 + Math.sin(t * 5.2) * 0.12;
+      drawHeart(aX + 86 * s, floorY - 178 * s, 14 * s * hb, '#E85D43');
+
+      // Draw Stickman B walking away
+      ctx.save();
+      ctx.globalAlpha = bAlpha;
+      drawStickman(ctx, {
+        x: bX, y: floorY, scale: 0.92 * s,
+        pose: computePose('walk', t * 0.75),
+        color: '#A8A39B', accent: '#6B6760',
+        lineWidth: 8, expression: 'focused',
+      });
+      ctx.restore();
+
+      ctx.restore();
+
+      // Top hook stamp
+      ctx.fillStyle = '#9E9990';
+      ctx.font = `700 ${Math.round(20 * s)}px "Inter", "DejaVu Sans", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText('PSYCHOLOGY OF ATTACHMENT', width / 2, height * 0.11);
+
+      // Synced Shorts captions in lower-center safe zone
+      if (t < 1.8) {
+        drawShortsCaption('According to\npsychology...', 'psychology', height * 0.78, easeOutCubic(clamp(t / 0.4, 0, 1)));
+      } else if (t < 4.35) {
+        drawShortsCaption("sometimes the person\nyou can't let go of", "can't let go", height * 0.78, easeOutCubic(clamp((t - 1.8) / 0.4, 0, 1)));
+      } else {
+        drawShortsCaption("wasn't even\ngood for you.", 'good for you', height * 0.78, easeOutCubic(clamp((t - 4.35) / 0.4, 0, 1)));
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #121214; }
+    canvas { display: block; width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <script type="module">
+    import { registerScene, getSceneConfig } from '/@omniframe/runtime/bridge.js';
+    import { easeOutCubic, clamp } from '/@omniframe/runtime/easing.js';
+    import { computePose, drawStickman } from '/@omniframe/adapters/stickman.js';
+    import { mountFilmGrain } from '/@omniframe/adapters/ae-fx.js';
+
+    const { width, height } = getSceneConfig();
+    const canvas = document.getElementById('c');
+    canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    const s = width / 720;
+    const grain = mountFilmGrain({ opacity: 0.06, scale: 4 });
+
+    const cues = [
+      { s: 0.2, e: 3.3, l1: 'Your brain got stuck', l2: 'on the IDEA of them', hi2: true },
+      { s: 3.4, e: 7.2, l1: 'your nervous system', l2: "doesn't attach to reality", hi2: true },
+      { s: 7.3, e: 10.6, l1: 'It attaches to patterns', l2: 'that feel FAMILIAR.', hi2: true },
+      { s: 10.7, e: 14.3, l1: 'And if that pattern was pain...', l2: 'so you stay.', hi2: true },
+    ];
+
+    registerScene(({ t, frame }) => {
+      grain.update(frame);
+      ctx.fillStyle = '#121214';
+      ctx.fillRect(0, 0, width, height);
+
+      if (t < 10.5) {
+        // PART A: Giant circular hamster-wheel / pattern loop with stickman running endlessly inside!
+        const cx = width / 2;
+        const cy = height * 0.43;
+        const R = 195 * s;
+
+        // Rotating dashed pattern circle
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(t * 0.65);
+        ctx.strokeStyle = 'rgba(244,241,234,0.28)';
+        ctx.lineWidth = 4 * s;
+        ctx.setLineDash([16 * s, 12 * s]);
+        ctx.beginPath();
+        ctx.arc(0, 0, R, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Inner red tension ring
+        ctx.setLineDash([]);
+        ctx.strokeStyle = '#E85D43';
+        ctx.lineWidth = 3 * s;
+        ctx.beginPath();
+        ctx.arc(0, 0, R - 26 * s, 0, Math.PI * 1.45);
+        ctx.stroke();
+
+        // 4 pattern labels around the loop
+        const labels = ['HOPE', 'WAIT', 'HURT', 'REPEAT'];
+        ctx.font = `800 ${Math.round(22 * s)}px "Inter", "DejaVu Sans", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        labels.forEach((lbl, i) => {
+          const a = (i / 4) * Math.PI * 2;
+          const lx = Math.cos(a) * (R + 38 * s);
+          const ly = Math.sin(a) * (R + 38 * s);
+          ctx.save();
+          ctx.translate(lx, ly);
+          ctx.rotate(-t * 0.65);
+          ctx.fillStyle = i === 2 ? '#E85D43' : '#C9C4BA';
+          ctx.fillText(lbl, 0, 0);
+          ctx.restore();
+        });
+        ctx.restore();
+
+        // Stickman running continuously at the bottom of the loop
+        drawStickman(ctx, {
+          x: cx, y: cy + R - 16 * s, scale: 0.72 * s,
+          pose: computePose('walk', t * 1.5),
+          color: '#F4F1EA', accent: '#E85D43',
+          lineWidth: 9, expression: 'focused',
+        });
+      } else {
+        // PART B (10.5s -> 14.5s): "And if that pattern was pain, so you stay."
+        // Stickman standing inside a chalk circle labeled "FAMILIAR" under falling rain streaks
+        const cx = width / 2;
+        const floorY = height * 0.62;
+
+        // Falling minimal rain streaks
+        ctx.strokeStyle = 'rgba(244,241,234,0.20)';
+        ctx.lineWidth = 2 * s;
+        for (let i = 0; i < 36; i++) {
+          const rx = ((i * 73) % 100) / 100 * width;
+          const ry = ((t * 520 + i * 190) % (height * 0.65));
+          ctx.beginPath();
+          ctx.moveTo(rx, ry);
+          ctx.lineTo(rx - 8 * s, ry + 34 * s);
+          ctx.stroke();
+        }
+
+        // Chalk "FAMILIAR" circle on ground
+        ctx.strokeStyle = '#E85D43';
+        ctx.lineWidth = 4 * s;
+        ctx.beginPath();
+        ctx.ellipse(cx, floorY + 8 * s, 145 * s, 32 * s, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = '#E85D43';
+        ctx.font = `800 ${Math.round(22 * s)}px "Inter", "DejaVu Sans", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText('FAMILIAR', cx, floorY + 62 * s);
+
+        // Sad/still stickman inside the circle
+        const stillPose = {
+          bodyY: Math.sin(t * 2) * 2,
+          torsoLean: 0.08, headTilt: 0.25,
+          lShoulder: 0.18, lElbow: 0.15,
+          rShoulder: -0.18, rElbow: -0.15,
+          lHip: -0.08, lKnee: 0.04, rHip: 0.08, rKnee: 0.04,
+        };
+        drawStickman(ctx, {
+          x: cx, y: floorY, scale: 1.0 * s,
+          pose: stillPose,
+          color: '#F4F1EA', accent: '#E85D43',
+          lineWidth: 9, expression: 'focused',
+        });
+      }
+
+      // Synced captions
+      const cue = cues.find((c) => t >= c.s && t <= c.e);
+      if (cue) {
+        const a = easeOutCubic(clamp((t - cue.s) / 0.35, 0, 1));
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.font = `900 ${Math.round(38 * s)}px "Inter", "DejaVu Sans", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#F4F1EA';
+        ctx.fillText(cue.l1, width / 2, height * 0.78);
+        ctx.fillStyle = cue.hi2 ? '#E85D43' : '#F4F1EA';
+        ctx.fillText(cue.l2, width / 2, height * 0.828);
+        ctx.restore();
+      }
+    });
+  </script>
+</body>
+</html>

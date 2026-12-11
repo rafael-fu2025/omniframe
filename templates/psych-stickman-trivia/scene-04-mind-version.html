@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #FAF8F2; }
+    canvas { display: block; width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <script type="module">
+    import { registerScene, getSceneConfig } from '/@omniframe/runtime/bridge.js';
+    import { easeOutBack, easeOutCubic, clamp, lerp } from '/@omniframe/runtime/easing.js';
+    import { computePose, drawStickman } from '/@omniframe/adapters/stickman.js';
+    import {
+      drawPaperBg, drawTriviaHeader, drawCard, drawBrainIcon, drawVerbatimCaption
+    } from './trivia-ui.js';
+
+    const { width, height } = getSceneConfig();
+    const canvas = document.getElementById('c');
+    canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    const s = width / 720;
+
+    registerScene(({ t }) => {
+      drawPaperBg(ctx, width, height, s);
+      drawTriviaHeader(ctx, width, s, (19.16 + t) / 33.50);
+
+      if (t < 3.24) {
+        // Phase A (0 - 3.24s): "Memory of almost / over what you hope they'd be,"
+        // Whiteboard balance scale tipping toward ALMOST over HOPE
+        const cx = width * 0.5;
+        const cy = height * 0.42;
+        const tilt = lerp(0, -0.22, easeOutCubic(clamp(t / 1.1, 0, 1)));
+
+        // Base triangle
+        ctx.save();
+        ctx.fillStyle = '#14181F';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx - 42 * s, cy + 120 * s);
+        ctx.lineTo(cx + 42 * s, cy + 120 * s);
+        ctx.closePath();
+        ctx.fill();
+
+        // Tilting beam
+        ctx.translate(cx, cy);
+        ctx.rotate(tilt);
+        ctx.strokeStyle = '#14181F';
+        ctx.lineWidth = 10 * s;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-210 * s, 0);
+        ctx.lineTo(210 * s, 0);
+        ctx.stroke();
+
+        // Left weight card: ALMOST
+        ctx.save();
+        ctx.translate(-175 * s, -68 * s);
+        ctx.rotate(-tilt);
+        drawCard(ctx, -105 * s, -48 * s, 210 * s, 96 * s, s, { fill: '#FFE047', radius: 14 });
+        ctx.fillStyle = '#14181F';
+        ctx.font = `900 ${Math.round(30 * s)}px "Inter", "Helvetica Neue", "DejaVu Sans", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('ALMOST', 0, 2 * s);
+        ctx.restore();
+
+        // Right weight card: HOPE
+        if (t >= 1.14) {
+          const rPop = easeOutBack(clamp((t - 1.14) / 0.25, 0, 1));
+          ctx.save();
+          ctx.translate(175 * s, -68 * s);
+          ctx.rotate(-tilt);
+          ctx.scale(rPop, rPop);
+          drawCard(ctx, -105 * s, -48 * s, 210 * s, 96 * s, s, { fill: '#FFFFFF', radius: 14 });
+          ctx.fillStyle = '#14181F';
+          ctx.font = `900 ${Math.round(30 * s)}px "Inter", "Helvetica Neue", "DejaVu Sans", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('HOPE', 0, 2 * s);
+          ctx.restore();
+        }
+        ctx.restore();
+      } else {
+        // Phase B (3.24 - 7.88s): Stickman running after dotted-outline version projected from own brain
+        const dt = t - 3.24;
+        const floorY = height * 0.62;
+
+        // Whiteboard floor line
+        ctx.strokeStyle = '#14181F';
+        ctx.lineWidth = 4 * s;
+        ctx.beginPath();
+        ctx.moveTo(width * 0.08, floorY + 12 * s);
+        ctx.lineTo(width * 0.92, floorY + 12 * s);
+        ctx.stroke();
+
+        // Running stickman on left
+        const runX = width * 0.28;
+        drawStickman(ctx, {
+          x: runX, y: floorY, scale: 0.90 * s,
+          pose: computePose('walk', dt * 1.9),
+          color: '#14181F', accent: '#1D6CE0',
+          lineWidth: 10, expression: 'focused',
+        });
+
+        // Dotted-outline "version of them" floating ahead
+        const ghostX = width * 0.72;
+        const bob = Math.sin(dt * 4) * 10 * s;
+        ctx.save();
+        ctx.setLineDash([8 * s, 8 * s]);
+        drawStickman(ctx, {
+          x: ghostX, y: floorY - 24 * s + bob, scale: 0.86 * s,
+          pose: computePose('idle', dt),
+          color: '#1D6CE0', accent: '#FFE047',
+          lineWidth: 9, expression: 'happy',
+        });
+        ctx.restore();
+
+        // Projection arc from Stickman's own head to the dotted version!
+        ctx.save();
+        ctx.strokeStyle = '#1D6CE0';
+        ctx.lineWidth = 4 * s;
+        ctx.setLineDash([10 * s, 8 * s]);
+        ctx.beginPath();
+        ctx.moveTo(runX + 12 * s, floorY - 238 * s);
+        ctx.quadraticCurveTo(width * 0.50, height * 0.21, ghostX - 18 * s, floorY - 245 * s + bob);
+        ctx.stroke();
+        ctx.restore();
+
+        // Top callout card: ONLY EXISTED INSIDE YOU
+        const tagPop = easeOutBack(clamp((dt - 1.55) / 0.3, 0, 1));
+        if (tagPop > 0.01) {
+          ctx.save();
+          ctx.translate(width * 0.5, height * 0.24);
+          ctx.scale(tagPop, tagPop);
+          drawCard(ctx, -210 * s, -44 * s, 420 * s, 88 * s, s, { fill: '#FFF7CC', radius: 14 });
+          drawBrainIcon(ctx, -155 * s, 0, 26 * s, s, '#1D6CE0');
+          ctx.fillStyle = '#14181F';
+          ctx.font = `900 ${Math.round(25 * s)}px "Inter", "Helvetica Neue", "DejaVu Sans", sans-serif`;
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('ONLY INSIDE YOU', -108 * s, 2 * s);
+          ctx.restore();
+        }
+      }
+
+      // Exact verbatim captions synced to vo.wav
+      if (t < 1.14) {
+        drawVerbatimCaption(ctx, width, height, s, ['Memory of almost'], 'almost', easeOutBack(clamp(t / 0.18, 0, 1)));
+      } else if (t < 3.24) {
+        drawVerbatimCaption(ctx, width, height, s, ["over what you hope", "they'd be,"], 'hope', easeOutBack(clamp((t - 1.14) / 0.18, 0, 1)));
+      } else if (t < 5.30) {
+        drawVerbatimCaption(ctx, width, height, s, ['and your mind started', 'chasing the version of them'], 'chasing', easeOutBack(clamp((t - 3.24) / 0.18, 0, 1)));
+      } else {
+        drawVerbatimCaption(ctx, width, height, s, ['that only ever existed', 'inside you.'], 'inside you', easeOutBack(clamp((t - 5.30) / 0.18, 0, 1)));
+      }
+    });
+  </script>
+</body>
+</html>

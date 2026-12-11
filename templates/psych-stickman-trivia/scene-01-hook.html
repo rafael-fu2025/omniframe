@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #FAF8F2; }
+    canvas { display: block; width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <script type="module">
+    import { registerScene, getSceneConfig } from '/@omniframe/runtime/bridge.js';
+    import { easeOutBack, easeOutCubic, clamp } from '/@omniframe/runtime/easing.js';
+    import { computePose, drawStickman } from '/@omniframe/adapters/stickman.js';
+    import { cameraShake } from '/@omniframe/adapters/ae-fx.js';
+    import {
+      drawPaperBg, drawTriviaHeader, drawCard, drawBrainIcon,
+      drawRedX, drawVerbatimCaption
+    } from './trivia-ui.js';
+
+    const { width, height } = getSceneConfig();
+    const canvas = document.getElementById('c');
+    canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    const s = width / 720;
+
+    registerScene(({ t, frame }) => {
+      drawPaperBg(ctx, width, height, s);
+
+      // Impact camera shake right when the red X stamps at t=3.75s
+      const shake = cameraShake(t, [3.75], 11 * s );
+      ctx.save();
+      ctx.translate(shake.x, shake.y);
+
+      drawTriviaHeader(ctx, width, s, t / 33.50);
+
+      // Whiteboard easel card
+      const cardPop = easeOutBack(clamp(t / 0.35, 0, 1));
+      ctx.save();
+      ctx.translate(width * 0.56, height * 0.37);
+      ctx.scale(cardPop, cardPop);
+      drawCard(ctx, -200 * s, -155 * s, 400 * s, 310 * s, s, { fill: '#FFFFFF' });
+
+      if (t < 1.25) {
+        // Phase 1: "According to psychology," -> Brain + ? icon
+        drawBrainIcon(ctx, 0, -24 * s, 72 * s, s, '#1D6CE0');
+        ctx.fillStyle = '#14181F';
+        ctx.font = `900 ${Math.round(30 * s)}px "Inter", "Helvetica Neue", "DejaVu Sans", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText('PSYCHOLOGY', 0, 96 * s);
+      } else {
+        // Phase 2 & 3: Person silhouette card + big red X at t=3.75
+        // Little gray stickman silhouette inside card
+        ctx.save();
+        drawStickman(ctx, {
+          x: 0, y: 118 * s, scale: 0.72 * s,
+          pose: computePose('idle', t),
+          color: '#64748B', accent: '#94A3B8',
+          lineWidth: 10, expression: 'focused',
+        });
+        ctx.restore();
+
+        // Red X stamps right on "wasn't even good for you."
+        const xProg = clamp((t - 3.68) / 0.25, 0, 1);
+        if (xProg > 0) {
+          drawRedX(ctx, 0, -5 * s, 180 * s, s, xProg);
+        }
+      }
+      ctx.restore();
+
+      // Stickman presenter on the left pointing at the whiteboard
+      const enterX = width * 0.19;
+      const slideIn = easeOutCubic(clamp(t / 0.35, 0, 1));
+      const presenterPose = {
+        ...computePose('point', t),
+        rShoulder: 1.72 + Math.sin(t * 4) * 0.06,
+        rElbow: 0.1,
+      };
+      drawStickman(ctx, {
+        x: enterX - (1 - slideIn) * 140 * s,
+        y: height * 0.64,
+        scale: 0.92 * s,
+        pose: presenterPose,
+        color: '#14181F',
+        accent: '#FFE047',
+        lineWidth: 10,
+        expression: t >= 3.68 ? 'surprised' : 'happy',
+      });
+
+      // Floor line
+      ctx.strokeStyle = '#14181F';
+      ctx.lineWidth = 4 * s;
+      ctx.beginPath();
+      ctx.moveTo(width * 0.08, height * 0.652);
+      ctx.lineTo(width * 0.92, height * 0.652);
+      ctx.stroke();
+
+      // Exact verbatim captions synced to vo.wav
+      if (t < 1.25) {
+        drawVerbatimCaption(ctx, width, height, s, ['According to psychology,'], 'psychology', easeOutBack(clamp(t / 0.2, 0, 1)));
+      } else if (t < 3.67) {
+        drawVerbatimCaption(ctx, width, height, s, ["sometimes it's the person", "you can't let go of"], "can't let go", easeOutBack(clamp((t - 1.25) / 0.2, 0, 1)));
+      } else {
+        drawVerbatimCaption(ctx, width, height, s, ["wasn't even good for you."], "wasn't even good", easeOutBack(clamp((t - 3.67) / 0.2, 0, 1)));
+      }
+
+      ctx.restore();
+    });
+  </script>
+</body>
+</html>

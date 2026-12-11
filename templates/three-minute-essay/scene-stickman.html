@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #FAF8F2; }
+    canvas { display: block; width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <script type="module">
+    import { registerScene, getSceneConfig } from '/@omniframe/runtime/bridge.js';
+    import { remap, easeOutCubic, spring } from '/@omniframe/runtime/easing.js';
+    import { computePose, blendPoses, drawStickman } from '/@omniframe/adapters/stickman.js';
+
+    const { width, height, props } = getSceneConfig();
+    const canvas = document.getElementById('c');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+
+    const s = width / 1080;
+    const idxLabel = props.index || '02 / 2D CANVAS RIG';
+    const title = props.title || 'Stickman Explainers';
+    const speech = props.speech || 'Every joint is code.';
+    const chartTitle = props.chartTitle || 'TELEMETRY';
+    const bars = props.bars || [0.45, 0.72, 0.64, 0.94];
+    const barLabels = props.barLabels || ['A', 'B', 'C', 'D'];
+    const footer = props.footer || 'PROCEDURAL 2D KINEMATICS';
+    const mode = props.mode || 'showcase';
+
+    registerScene(({ t, duration }) => {
+      ctx.fillStyle = '#FAF8F2';
+      ctx.fillRect(0, 0, width, height);
+
+      // Subtle architectural crosshairs
+      ctx.strokeStyle = '#DCD8CB';
+      ctx.lineWidth = Math.max(1, 1.5 * s);
+      const step = Math.round(120 * s);
+      const cross = 6 * s;
+      for (let x = step; x < width; x += step) {
+        for (let y = step; y < height; y += step) {
+          ctx.beginPath();
+          ctx.moveTo(x - cross, y); ctx.lineTo(x + cross, y);
+          ctx.moveTo(x, y - cross); ctx.lineTo(x, y + cross);
+          ctx.stroke();
+        }
+      }
+
+      const margin = 84 * s;
+      ctx.strokeStyle = '#111111';
+      ctx.lineWidth = Math.max(2, 2.5 * s);
+      ctx.beginPath();
+      ctx.moveTo(margin, height * 0.105);
+      ctx.lineTo(width - margin, height * 0.105);
+      ctx.stroke();
+
+      ctx.fillStyle = '#E03E2D';
+      ctx.font = `700 ${Math.round(28 * s)}px "Inter", "Helvetica Neue", "DejaVu Sans", sans-serif`;
+      ctx.textAlign = 'left';
+      ctx.fillText(idxLabel, margin, height * 0.088);
+
+      ctx.fillStyle = '#111111';
+      ctx.textAlign = 'right';
+      ctx.fillText('CANVAS 2D', width - margin, height * 0.088);
+
+      // Headline
+      const titleP = easeOutCubic(remap(t, 0.1, 0.65));
+      ctx.save();
+      ctx.globalAlpha = titleP;
+      ctx.translate(0, (1 - titleP) * 26 * s);
+      ctx.fillStyle = '#111111';
+      ctx.font = `900 ${Math.round(72 * s)}px "Inter", "Helvetica Neue", "DejaVu Sans", sans-serif`;
+      ctx.textAlign = 'left';
+      ctx.fillText(title, margin, height * 0.185);
+      ctx.restore();
+
+      // Whiteboard chart card
+      const boardP = easeOutCubic(remap(t, 1.2, 2.0));
+      if (boardP > 0.01) {
+        const bx = width * 0.44;
+        const by = height * 0.255;
+        const bw = width * 0.48;
+        const bh = height * 0.22;
+        ctx.save();
+        ctx.globalAlpha = boardP;
+        ctx.translate(0, (1 - boardP) * 24 * s);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = '#111111';
+        ctx.lineWidth = Math.max(2.5, 4 * s);
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.strokeRect(bx, by, bw, bh);
+
+        ctx.fillStyle = '#111111';
+        ctx.font = `700 ${Math.round(24 * s)}px "Inter", "DejaVu Sans", sans-serif`;
+        ctx.textAlign = 'left';
+        ctx.fillText(chartTitle, bx + 28 * s, by + 48 * s);
+
+        bars.forEach((val, bi) => {
+          const grow = spring(t - (2.0 + bi * 0.35), { stiffness: 150, damping: 16 });
+          const barW = 56 * s;
+          const maxH = bh - 135 * s;
+          const h = maxH * val * grow;
+          const x = bx + 36 * s + bi * 110 * s;
+          const y = by + bh - 56 * s - h;
+          ctx.fillStyle = bi === bars.length - 1 ? '#E03E2D' : '#111111';
+          ctx.fillRect(x, y, barW, Math.max(0, h));
+
+          ctx.fillStyle = '#444444';
+          ctx.font = `700 ${Math.round(20 * s)}px "Inter", "DejaVu Sans", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillText(barLabels[bi] || '', x + barW / 2, by + bh - 24 * s);
+        });
+        ctx.restore();
+      }
+
+      // Ground rule
+      const floorY = height * 0.81;
+      ctx.strokeStyle = '#111111';
+      ctx.lineWidth = Math.max(3, 5 * s);
+      ctx.beginPath();
+      ctx.moveTo(margin, floorY + 12 * s);
+      ctx.lineTo(width - margin, floorY + 12 * s);
+      ctx.stroke();
+
+      // Multi-beat choreography across 18 seconds
+      let charX;
+      let pose;
+      let expr = 'focused';
+      if (t < 3.2) {
+        const wP = easeOutCubic(remap(t, 0, 3.2));
+        charX = remap(wP, 0, 1, width * 0.12, width * 0.30);
+        pose = computePose('walk', t * 0.85);
+      } else if (t < 9.5) {
+        charX = width * 0.30;
+        const b = easeOutCubic(remap(t, 3.2, 3.9));
+        pose = blendPoses(computePose('walk', 3.2 * 0.85), computePose('point', t * 0.7), b);
+        expr = mode === 'struggle' ? 'surprised' : 'happy';
+      } else if (t < 13.5) {
+        const w2 = easeOutCubic(remap(t, 9.5, 13.5));
+        charX = remap(w2, 0, 1, width * 0.30, width * 0.56);
+        pose = computePose('walk', t * 0.85);
+        expr = 'focused';
+      } else {
+        charX = width * 0.56;
+        const b2 = easeOutCubic(remap(t, 13.5, 14.3));
+        const endPose = mode === 'struggle' ? computePose('wave', t * 0.8) : computePose('celebrate', t * 0.7);
+        pose = blendPoses(computePose('idle', t), endPose, b2);
+        expr = mode === 'struggle' ? 'surprised' : 'happy';
+      }
+
+      drawStickman(ctx, {
+        x: charX,
+        y: floorY,
+        scale: 1.48 * s,
+        pose,
+        color: '#111111',
+        accent: '#E03E2D',
+        expression: expr,
+        speech: t > 3.8 && t < duration - 1.2 ? speech : '',
+      });
+
+      ctx.fillStyle = '#555555';
+      ctx.font = `600 ${Math.round(24 * s)}px "Inter", "DejaVu Sans", sans-serif`;
+      ctx.textAlign = 'left';
+      ctx.fillText(footer, margin, height * 0.885);
+    });
+  </script>
+</body>
+</html>

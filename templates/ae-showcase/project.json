@@ -1,0 +1,36 @@
+{
+  "name": "ae-level-showcase",
+  "preset": "9:16-hd",
+  "fps": 30,
+  "maxDuration": 180,
+  "concurrency": 3,
+  "crf": 18,
+  "audio": {
+    "voiceover": "../multi-style-demo/assets/voiceover.wav",
+    "music": "../multi-style-demo/assets/bgm.mp3",
+    "musicVolume": 0.28,
+    "fadeIn": 0.2,
+    "fadeOut": 0.8,
+    "normalizeLufs": true
+  },
+  "scenes": [
+    {
+      "id": "ae-kinetic",
+      "file": "scene-01-ae-kinetic.html",
+      "duration": 3.4,
+      "transition": { "type": "none", "duration": 0 }
+    },
+    {
+      "id": "ae-stickman",
+      "file": "scene-02-ae-stickman.html",
+      "duration": 3.5,
+      "transition": { "type": "none", "duration": 0 }
+    },
+    {
+      "id": "ae-threejs",
+      "file": "scene-03-ae-threejs.html",
+      "duration": 3.6,
+      "transition": { "type": "none", "duration": 0 }
+    }
+  ]
+}

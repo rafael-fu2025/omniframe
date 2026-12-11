@@ -1,0 +1,48 @@
+{
+  "name": "psych-stickman-trivia",
+  "preset": "9:16-hd",
+  "fps": 24,
+  "maxDuration": 180,
+  "concurrency": 3,
+  "crf": 18,
+  "audio": {
+    "voiceover": "assets/vo.wav",
+    "music": "assets/bgm.mp3",
+    "musicVolume": 0.22,
+    "fadeIn": 0.25,
+    "fadeOut": 1.2,
+    "normalizeLufs": true
+  },
+  "scenes": [
+    {
+      "id": "t1-hook",
+      "file": "scene-01-hook.html",
+      "duration": 5.48,
+      "transition": { "type": "none", "duration": 0 }
+    },
+    {
+      "id": "t2-checklist",
+      "file": "scene-02-checklist.html",
+      "duration": 3.12,
+      "transition": { "type": "none", "duration": 0 }
+    },
+    {
+      "id": "t3-nervous-system",
+      "file": "scene-03-brain-diagram.html",
+      "duration": 10.56,
+      "transition": { "type": "none", "duration": 0 }
+    },
+    {
+      "id": "t4-mind-version",
+      "file": "scene-04-mind-version.html",
+      "duration": 7.88,
+      "transition": { "type": "none", "duration": 0 }
+    },
+    {
+      "id": "t5-reveal",
+      "file": "scene-05-reveal.html",
+      "duration": 6.46,
+      "transition": { "type": "none", "duration": 0 }
+    }
+  ]
+}

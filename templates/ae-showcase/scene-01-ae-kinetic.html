@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #0D0D0E;
+      color: #F4F1EA;
+      font-family: "Inter", "Helvetica Neue", "DejaVu Sans", sans-serif;
+    }
+    .camera {
+      position: relative;
+      width: 100%; height: 100%;
+      transform-origin: center center;
+      will-change: transform;
+    }
+    /* Parallax kinetic background ticker strips */
+    .bg-strip {
+      position: absolute;
+      left: -30%; width: 160%;
+      font-size: 16vw;
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      white-space: nowrap;
+      color: transparent;
+      -webkit-text-stroke: 2px rgba(244, 241, 234, 0.11);
+      pointer-events: none;
+      user-select: none;
+    }
+    .center-stage {
+      position: absolute; inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 0 6vw;
+    }
+    .word-row {
+      font-size: 14.5vw;
+      font-weight: 900;
+      line-height: 0.92;
+      letter-spacing: -0.045em;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .word-row.accent { color: #FF3B1D; }
+    /* Difference-blend inverted kinetic sweep bar (classic AE editorial trick) */
+    .diff-bar {
+      position: fixed;
+      left: 0; right: 0;
+      height: 18vh;
+      top: 41vh;
+      background: #F4F1EA;
+      mix-blend-mode: difference;
+      pointer-events: none;
+      transform-origin: left center;
+      z-index: 20;
+    }
+    /* Chromatic aberration ghost layer for impact hits */
+    .chroma-layer {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column;
+      justify-content: center; align-items: center;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      opacity: 0;
+    }
+    .crosshair {
+      position: fixed;
+      width: 6vw; height: 6vw;
+      border-top: 3px solid #FF3B1D;
+      border-left: 3px solid #FF3B1D;
+      z-index: 15;
+    }
+    .ch-tl { top: 5vh; left: 6vw; }
+    .ch-br { bottom: 5vh; right: 6vw; transform: rotate(180deg); }
+    .whip-wipe {
+      position: fixed; inset: 0;
+      background: #FF3B1D;
+      transform: translateX(100%);
+      z-index: 50;
+    }
+  </style>
+</head>
+<body>
+  <div class="crosshair ch-tl"></div>
+  <div class="crosshair ch-br"></div>
+  <div class="camera" id="cam">
+    <div class="bg-strip" id="strip1" style="top: 10vh;">MOTION · KINETIC · MOTION · KINETIC ·</div>
+    <div class="bg-strip" id="strip2" style="top: 72vh;">CODE · ENGINE · CODE · ENGINE ·</div>
+    <div class="center-stage">
+      <div class="word-row" id="r1"></div>
+      <div class="word-row accent" id="r2"></div>
+      <div class="word-row" id="r3"></div>
+    </div>
+    <div class="chroma-layer" id="chroma">
+      <div class="word-row" style="color:#ff2222;">PURE MOTION</div>
+      <div class="word-row" style="color:#00ffcc;">ZERO LIMITS</div>
+      <div class="word-row" style="color:#ff2222;">CODE ENGINE</div>
+    </div>
+  </div>
+  <div class="diff-bar" id="diffBar"></div>
+  <div class="whip-wipe" id="wipe"></div>
+
+  <script type="module">
+    import { registerScene } from '/@omniframe/runtime/bridge.js';
+    import {
+      keyframeTrack, cameraShake, impactPulse, mountFilmGrain, buildCharRig, easeAnticipateSnap,
+    } from '/@omniframe/adapters/ae-fx.js';
+    import { easeOutCubic, easeInOutCubic, clamp } from '/@omniframe/runtime/easing.js';
+
+    const cam = document.getElementById('cam');
+    const strip1 = document.getElementById('strip1');
+    const strip2 = document.getElementById('strip2');
+    const diffBar = document.getElementById('diffBar');
+    const chroma = document.getElementById('chroma');
+    const wipe = document.getElementById('wipe');
+
+    const rig1 = buildCharRig(document.getElementById('r1'), 'PURE MOTION');
+    const rig2 = buildCharRig(document.getElementById('r2'), 'ZERO LIMITS');
+    const rig3 = buildCharRig(document.getElementById('r3'), 'CODE ENGINE');
+    const grain = mountFilmGrain({ opacity: 0.08 });
+
+    const impactHits = [0.22, 0.85, 1.55, 2.25];
+
+    registerScene(({ t, frame, duration }) => {
+      grain.update(frame);
+
+      // Per-character 3D perspective flips with staggered hits
+      rig1.animateFlipIn(t, { startAt: 0.12, step: 0.022, stiffness: 260, damping: 15 });
+      rig2.animateFlipIn(t, { startAt: 0.72, step: 0.024, stiffness: 280, damping: 14 });
+      rig3.animateFlipIn(t, { startAt: 1.40, step: 0.022, stiffness: 260, damping: 15 });
+
+      // Dynamic AE camera punch-zoom + Dutch tilt + impact shake
+      const zoom = keyframeTrack(t, [
+        { t: 0.0, v: 1.32 },
+        { t: 0.35, v: 1.0, ease: easeOutCubic },
+        { t: 1.4, v: 1.04, ease: easeInOutCubic },
+        { t: 2.2, v: 1.14, ease: easeAnticipateSnap },
+        { t: 2.95, v: 1.02, ease: easeOutCubic },
+        { t: duration, v: 1.38, ease: easeInOutCubic },
+      ]);
+      const tilt = keyframeTrack(t, [
+        { t: 0.0, v: -3.5 },
+        { t: 0.5, v: 0 },
+        { t: 1.55, v: 2.2 },
+        { t: 2.25, v: -1.8 },
+        { t: 3.0, v: 0 },
+      ]);
+      const shake = cameraShake(t, impactHits, 14, 14);
+      cam.style.transform = `translate3d(${shake.x.toFixed(1)}px, ${shake.y.toFixed(1)}px, 0) scale(${zoom.toFixed(4)}) rotate(${(tilt + shake.rot).toFixed(2)}deg)`;
+
+      // Counter-scrolling hollow kinetic background strips
+      strip1.style.transform = `translate3d(${(-t * 140).toFixed(1)}px, 0, 0)`;
+      strip2.style.transform = `translate3d(${(t * 140 - 300).toFixed(1)}px, 0, 0)`;
+
+      // Difference-blend inverted kinetic sweep bar across the middle word
+      const barIn = easeOutCubic(clamp((t - 1.95) / 0.32, 0, 1));
+      const barOut = easeInOutCubic(clamp((t - 2.65) / 0.32, 0, 1));
+      diffBar.style.transformOrigin = barOut > 0 ? 'right center' : 'left center';
+      const barScale = barOut > 0 ? 1 - barOut : barIn;
+      diffBar.style.transform = `scaleX(${barScale.toFixed(4)})`;
+
+      // Chromatic aberration RGB split flash on impact beats
+      const hitEnergy = Math.max(...impactHits.map((h) => impactPulse(t, h, 16)));
+      chroma.style.opacity = (hitEnergy * 0.65).toFixed(3);
+      chroma.style.transform = `translate3d(${(hitEnergy * 14).toFixed(1)}px, ${(hitEnergy * -4).toFixed(1)}px, 0)`;
+
+      // Snappy match-cut vermilion whip-wipe into Scene 2
+      const wipeP = easeInOutCubic(clamp((t - (duration - 0.28)) / 0.28, 0, 1));
+      wipe.style.transform = `translateX(${((1 - wipeP) * 100).toFixed(2)}%)`;
+    });
+  </script>
+</body>
+</html>

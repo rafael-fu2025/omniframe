@@ -1,0 +1,156 @@
+{
+  "name": "how-code-replaced-the-timeline",
+  "preset": "9:16-preview",
+  "fps": 24,
+  "maxDuration": 180,
+  "concurrency": 4,
+  "crf": 20,
+  "audio": {
+    "voiceover": "assets/narration-3min.wav",
+    "music": "assets/bgm.mp3",
+    "musicVolume": 0.22,
+    "fadeIn": 0.5,
+    "fadeOut": 1.8,
+    "normalizeLufs": true
+  },
+  "scenes": [
+    {
+      "id": "ch01-hook",
+      "file": "scene-editorial.html",
+      "duration": 16,
+      "transition": { "type": "none", "duration": 0 },
+      "props": {
+        "theme": "paper",
+        "index": "01 / THE OLD WAY",
+        "tag": "VISUAL ESSAY · 03:00",
+        "lines": ["THIRTY YEARS", "OF DRAGGING", "KEYFRAMES."],
+        "accentWord": "KEYFRAMES",
+        "caption": "One fifteen-second title sequence used to eat an entire afternoon.",
+        "startSec": 0
+      }
+    },
+    {
+      "id": "ch02-bottleneck",
+      "file": "scene-stickman.html",
+      "duration": 18,
+      "transition": { "type": "none", "duration": 0 },
+      "props": {
+        "index": "02 / THE BOTTLENECK",
+        "title": "Manual Timelines Break",
+        "speech": "Rebuild for 9:16 again?!",
+        "chartTitle": "HOURS PER RE-EDIT",
+        "bars": [0.92, 0.84, 0.76, 0.96],
+        "barLabels": ["16:9", "9:16", "1:1", "FIX"],
+        "footer": "MANUAL KEYFRAMING  ·  FRAGILE LAYOUTS",
+        "mode": "struggle"
+      }
+    },
+    {
+      "id": "ch03-diffusion-limits",
+      "file": "scene-editorial.html",
+      "duration": 18,
+      "transition": { "type": "none", "duration": 0 },
+      "props": {
+        "theme": "obsidian",
+        "index": "03 / PIXEL DIFFUSION",
+        "tag": "WHY VIDEO MODELS MISS",
+        "lines": ["DIFFUSION", "MELTS YOUR", "TYPOGRAPHY."],
+        "accentWord": "MELTS",
+        "caption": "Pixel models dream up footage. They cannot lock exact copy, grids, or data.",
+        "startSec": 34
+      }
+    },
+    {
+      "id": "ch04-deterministic-3d",
+      "file": "scene-threejs.html",
+      "duration": 18,
+      "transition": { "type": "none", "duration": 0 },
+      "props": {
+        "sculpture": "dial",
+        "index": "04 / VIDEO AS CODE",
+        "tag": "DETERMINISTIC CLOCK",
+        "headline": "t = frame / fps",
+        "sub": "Identical pixels every run. Driven by pure math."
+      }
+    },
+    {
+      "id": "ch05-pipeline",
+      "file": "scene-pipeline.html",
+      "duration": 18,
+      "transition": { "type": "none", "duration": 0 },
+      "props": {
+        "index": "05 / ARCHITECTURE",
+        "title": "Under the Hood",
+        "sub": "Zero bloated temp frames. Direct FFmpeg pipe."
+      }
+    },
+    {
+      "id": "ch06-stickman-rig",
+      "file": "scene-stickman.html",
+      "duration": 18,
+      "transition": { "type": "none", "duration": 0 },
+      "props": {
+        "index": "06 / PROCEDURAL 2D",
+        "title": "Articulated Canvas Rig",
+        "speech": "Every joint is math.",
+        "chartTitle": "RIG CONVERGENCE",
+        "bars": [0.42, 0.68, 0.85, 0.96],
+        "barLabels": ["WALK", "WAVE", "POINT", "BLEND"],
+        "footer": "ZERO TEMPLATES  ·  PROCEDURAL KINEMATICS",
+        "mode": "showcase"
+      }
+    },
+    {
+      "id": "ch07-threejs-pillars",
+      "file": "scene-threejs.html",
+      "duration": 18,
+      "transition": { "type": "none", "duration": 0 },
+      "props": {
+        "sculpture": "pillars",
+        "index": "07 / THREE.JS WEBGL",
+        "tag": "MATTE STUDIO 3D",
+        "headline": "Real-Time 3D.",
+        "sub": "Architectural lighting beside 2D typography."
+      }
+    },
+    {
+      "id": "ch08-audio-ducking",
+      "file": "scene-audio-viz.html",
+      "duration": 18,
+      "transition": { "type": "none", "duration": 0 },
+      "props": {
+        "index": "08 / BROADCAST AUDIO",
+        "title": "TTS + Auto-Ducking",
+        "sub": "Sidechain compression normalized to -14 LUFS."
+      }
+    },
+    {
+      "id": "ch09-qa-gyro",
+      "file": "scene-threejs.html",
+      "duration": 18,
+      "transition": { "type": "none", "duration": 0 },
+      "props": {
+        "sculpture": "gyro",
+        "index": "09 / VISUAL QA LOOP",
+        "tag": "SELF-INSPECTING ENGINE",
+        "headline": "Render. Inspect. Fix.",
+        "sub": "Contact sheets + per-scene cache."
+      }
+    },
+    {
+      "id": "ch10-finale",
+      "file": "scene-editorial.html",
+      "duration": 20,
+      "transition": { "type": "none", "duration": 0 },
+      "props": {
+        "theme": "paper",
+        "index": "10 / OMNIFRAME",
+        "tag": "PURE CODE · 03:00",
+        "lines": ["ONE ENGINE.", "ANY STYLE.", "PURE CODE."],
+        "accentWord": "PURE",
+        "caption": "From ten-second hooks to full three-minute essays. Zero templates. Zero slop.",
+        "startSec": 160
+      }
+    }
+  ]
+}

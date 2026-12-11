@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #0B0B0D; }
+    canvas { display: block; width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <script type="module">
+    import { registerScene, getSceneConfig } from '/@omniframe/runtime/bridge.js';
+    import { easeOutCubic, clamp } from '/@omniframe/runtime/easing.js';
+    import { mountFilmGrain } from '/@omniframe/adapters/ae-fx.js';
+
+    const { width, height } = getSceneConfig();
+    const canvas = document.getElementById('c');
+    canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    const s = width / 720;
+    const grain = mountFilmGrain({ opacity: 0.075, scale: 4 });
+
+    registerScene(({ t, frame, duration }) => {
+      grain.update(frame);
+
+      ctx.fillStyle = '#0B0B0D';
+      ctx.fillRect(0, 0, width, height);
+
+      // Subtle architectural frame border
+      ctx.strokeStyle = 'rgba(237, 232, 223, 0.14)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(width * 0.06, height * 0.045, width * 0.88, height * 0.91);
+
+      const fadeIn = easeOutCubic(clamp(t / 0.45, 0, 1));
+      const fadeOut = 1 - easeOutCubic(clamp((t - (duration - 0.5)) / 0.5, 0, 1));
+      const masterA = fadeIn * fadeOut;
+
+      // Fractured emotional consistency oscilloscope line across center
+      const cy = height * 0.50;
+      const leftX = width * 0.11;
+      const rightX = width * 0.89;
+      const span = rightX - leftX;
+
+      ctx.save();
+      ctx.globalAlpha = masterA;
+      ctx.strokeStyle = '#EDE8DF';
+      ctx.lineWidth = 2.2 * s;
+      ctx.beginPath();
+      let penDown = false;
+      const segs = 160;
+      for (let i = 0; i <= segs; i++) {
+        const u = i / segs;
+        const x = leftX + u * span;
+        // Intentional dropouts / broken gaps visualizing inconsistency
+        const gap = Math.sin(u * 19 + t * 2.1) > 0.62;
+        if (gap) {
+          penDown = false;
+          continue;
+        }
+        const jitter = (Math.sin(u * 47 + t * 8.5) * 0.5 + Math.cos(u * 83 - t * 5.2) * 0.5);
+        const spike = Math.exp(-Math.pow((u - ((t * 0.28) % 1)) * 14, 2)) * 68 * s;
+        const y = cy + jitter * 14 * s - spike * Math.sin(u * 35);
+        if (!penDown) { ctx.moveTo(x, y); penDown = true; }
+        else { ctx.lineTo(x, y); }
+      }
+      ctx.stroke();
+
+      // Secondary ember ghost trace (delayed, out of sync)
+      ctx.strokeStyle = 'rgba(217, 107, 67, 0.55)';
+      ctx.lineWidth = 1.4 * s;
+      ctx.beginPath();
+      for (let i = 0; i <= segs; i++) {
+        const u = i / segs;
+        const x = leftX + u * span;
+        const y = cy + Math.sin(u * 26 - t * 4.0) * 9 * s + 18 * s;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Phrase 1: 0.2s -> 2.4s ("They didn't give you consistency.")
+      const p1 = easeOutCubic(clamp((t - 0.15) / 0.75, 0, 1));
+      ctx.save();
+      ctx.globalAlpha = masterA * p1;
+      ctx.fillStyle = '#EDE8DF';
+      ctx.font = `400 ${Math.round(46 * s)}px "Georgia", "Times New Roman", serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText("They didn’t give you", width / 2, height * 0.34 + (1 - p1) * 16 * s);
+      ctx.font = `italic 400 ${Math.round(52 * s)}px "Georgia", "Times New Roman", serif`;
+      ctx.fillStyle = '#D96B43';
+      ctx.fillText('consistency.', width / 2, height * 0.395 + (1 - p1) * 16 * s);
+      ctx.restore();
+
+      // Phrase 2: 2.5s -> 5.0s ("They didn't choose you fully.")
+      const p2 = easeOutCubic(clamp((t - 2.45) / 0.75, 0, 1));
+      ctx.save();
+      ctx.globalAlpha = masterA * p2;
+      ctx.fillStyle = '#EDE8DF';
+      ctx.font = `400 ${Math.round(46 * s)}px "Georgia", "Times New Roman", serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText("They didn’t choose you", width / 2, height * 0.63 + (1 - p2) * 16 * s);
+      ctx.font = `italic 400 ${Math.round(52 * s)}px "Georgia", "Times New Roman", serif`;
+      ctx.fillStyle = '#EDE8DF';
+      ctx.fillText('fully.', width / 2, height * 0.685 + (1 - p2) * 16 * s);
+      ctx.restore();
+
+      ctx.restore();
+    });
+  </script>
+</body>
+</html>

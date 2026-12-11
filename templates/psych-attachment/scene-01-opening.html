@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #0B0B0D;
+      color: #EDE8DF;
+    }
+    canvas#dust {
+      position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1;
+    }
+    .frame-border {
+      position: fixed; inset: 4.5vh 6vw;
+      border: 1px solid rgba(237, 232, 223, 0.14);
+      pointer-events: none; z-index: 5;
+    }
+    .camera {
+      position: fixed; inset: 0;
+      display: flex; flex-direction: column;
+      justify-content: center; align-items: center;
+      padding: 0 11vw; text-align: center;
+      z-index: 10; will-change: transform;
+    }
+    .eyebrow {
+      font-family: "Inter", "Helvetica Neue", "DejaVu Sans", sans-serif;
+      font-size: 2.5vw; font-weight: 600;
+      letter-spacing: 0.34em; color: #9C968B;
+      margin-bottom: 4vh;
+    }
+    .main-line {
+      font-family: "Georgia", "Times New Roman", serif;
+      font-size: 7.4vw; font-weight: 400;
+      line-height: 1.28; letter-spacing: -0.01em;
+      color: #EDE8DF;
+    }
+    .main-line em { font-style: italic; }
+    .turn-line {
+      margin-top: 3.4vh;
+      font-family: "Georgia", "Times New Roman", serif;
+      font-style: italic;
+      font-size: 7.8vw; font-weight: 400;
+      color: #D96B43;
+    }
+    .hairline {
+      width: 12vw; height: 1px;
+      background: rgba(237, 232, 223, 0.35);
+      margin: 3.2vh auto 0;
+      transform-origin: center;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="dust"></canvas>
+  <div class="frame-border"></div>
+  <div class="camera" id="cam">
+    <div class="eyebrow" id="eye">ACCORDING TO PSYCHOLOGY</div>
+    <div class="main-line" id="l1">sometimes the person<br/>you <em>can’t let go of</em></div>
+    <div class="hairline" id="hr"></div>
+    <div class="turn-line" id="l2">wasn’t even good for you.</div>
+  </div>
+  <script type="module">
+    import { registerScene, getSceneConfig } from '/@omniframe/runtime/bridge.js';
+    import { easeOutCubic, clamp } from '/@omniframe/runtime/easing.js';
+    import { mountFilmGrain } from '/@omniframe/adapters/ae-fx.js';
+
+    const { width, height } = getSceneConfig();
+    const dust = document.getElementById('dust');
+    dust.width = width; dust.height = height;
+    const ctx = dust.getContext('2d');
+    const grain = mountFilmGrain({ opacity: 0.075, scale: 4 });
+
+    // Deterministic drifting 35mm dust motes
+    const motes = Array.from({ length: 42 }, (_, i) => ({
+      x: ((i * 197) % 100) / 100,
+      y: ((i * 353) % 100) / 100,
+      r: 0.9 + (i % 4) * 0.7,
+      vy: 0.008 + (i % 5) * 0.003,
+      vx: ((i % 7) - 3) * 0.002,
+      a: 0.08 + (i % 6) * 0.035,
+    }));
+
+    const cam = document.getElementById('cam');
+    const eye = document.getElementById('eye');
+    const l1 = document.getElementById('l1');
+    const hr = document.getElementById('hr');
+    const l2 = document.getElementById('l2');
+
+    registerScene(({ t, frame, duration }) => {
+      grain.update(frame);
+
+      ctx.fillStyle = '#0B0B0D';
+      ctx.fillRect(0, 0, width, height);
+
+      // Subtle analog dust motes
+      motes.forEach((m) => {
+        const mx = ((m.x + m.vx * t + 1) % 1) * width;
+        const my = ((m.y - m.vy * t + 1) % 1) * height;
+        ctx.fillStyle = `rgba(237, 232, 223, ${m.a.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(mx, my, m.r * (width / 720), 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Slow breathing 35mm camera push-in + subtle gate weave
+      const zoom = 1.0 + (t / duration) * 0.065;
+      const weaveX = Math.sin(t * 1.4) * 2.5;
+      const weaveY = Math.cos(t * 1.1) * 2.0;
+      cam.style.transform = `translate3d(${weaveX.toFixed(1)}px, ${weaveY.toFixed(1)}px, 0) scale(${zoom.toFixed(4)})`;
+
+      // Timed reveals matched to voiceover beats (0.0s, 1.9s, 4.3s)
+      const fadeOut = 1 - easeOutCubic(clamp((t - (duration - 0.55)) / 0.55, 0, 1));
+
+      const pEye = easeOutCubic(clamp(t / 1.1, 0, 1));
+      eye.style.opacity = String(pEye * fadeOut);
+      eye.style.transform = `translate3d(0, ${((1 - pEye) * 16).toFixed(1)}px, 0)`;
+
+      const p1 = easeOutCubic(clamp((t - 1.75) / 1.15, 0, 1));
+      l1.style.opacity = String(p1 * fadeOut);
+      l1.style.transform = `translate3d(0, ${((1 - p1) * 24).toFixed(1)}px, 0)`;
+
+      const pHr = easeOutCubic(clamp((t - 3.6) / 0.8, 0, 1));
+      hr.style.opacity = String(pHr * fadeOut);
+      hr.style.transform = `scaleX(${pHr.toFixed(3)})`;
+
+      const p2 = easeOutCubic(clamp((t - 4.25) / 0.95, 0, 1));
+      l2.style.opacity = String(p2 * fadeOut);
+      l2.style.transform = `translate3d(0, ${((1 - p2) * 20).toFixed(1)}px, 0)`;
+    });
+  </script>
+</body>
+</html>

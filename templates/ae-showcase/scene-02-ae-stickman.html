@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #F4F1EA; }
+    #wrap { width: 100%; height: 100%; }
+    canvas { display: block; width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+  <div id="wrap"><canvas id="c"></canvas></div>
+  <script type="module">
+    import { registerScene, getSceneConfig } from '/@omniframe/runtime/bridge.js';
+    import { remap, easeOutCubic, easeInOutCubic, spring, clamp } from '/@omniframe/runtime/easing.js';
+    import { computePose, blendPoses, drawStickman } from '/@omniframe/adapters/stickman.js';
+    import {
+      keyframeTrack, cameraShake, impactPulse, mountFilmGrain, mountLineBoilFilter,
+    } from '/@omniframe/adapters/ae-fx.js';
+
+    const { width, height } = getSceneConfig();
+    const wrap = document.getElementById('wrap');
+    const canvas = document.getElementById('c');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    const s = width / 1080;
+
+    const grain = mountFilmGrain({ opacity: 0.065 });
+    const boil = mountLineBoilFilter('ink-boil', { baseFrequency: 0.016, scale: 2.6 });
+    // Lightweight deterministic double-ink wobble rendered in Canvas 2D for fast 30fps capture
+
+    // Action impact timestamps (landing stomp + punch-summon of floating rig card)
+    const hits = [1.15, 2.15];
+
+    registerScene(({ t, frame, fps, duration }) => {
+      grain.update(frame);
+      
+
+      // Virtual 2D camera: zooms & tracks the stickman during sprint, slams on landing
+      const camZoom = keyframeTrack(t, [
+        { t: 0.0, v: 1.25 },
+        { t: 0.6, v: 1.05, ease: easeOutCubic },
+        { t: 1.15, v: 1.22, ease: easeOutCubic },
+        { t: 1.9, v: 1.0, ease: easeInOutCubic },
+        { t: duration, v: 1.08, ease: easeInOutCubic },
+      ]);
+      const shake = cameraShake(t, hits, 20 * s, 12);
+
+      // Sprint & leap physics
+      const sprintP = easeOutCubic(remap(t, 0.15, 1.15));
+      const charX = remap(sprintP, 0, 1, width * 0.05, width * 0.42);
+      // Parabolic jump arc between 0.65s and 1.15s
+      const jumpT = clamp((t - 0.65) / 0.5, 0, 1);
+      const jumpArc = jumpT > 0 && jumpT < 1 ? Math.sin(jumpT * Math.PI) * 260 * s : 0;
+
+      ctx.save();
+      ctx.fillStyle = '#F4F1EA';
+      ctx.fillRect(0, 0, width, height);
+
+      // Apply virtual camera transform around center
+      ctx.translate(width / 2 + shake.x, height / 2 + shake.y);
+      ctx.scale(camZoom, camZoom);
+      ctx.rotate((shake.rot * Math.PI) / 180);
+      ctx.translate(-width / 2, -height / 2);
+
+      // Parallax background speed lines & architectural skyline silhouette
+      const parX = -charX * 0.25;
+      ctx.fillStyle = '#E6E2D6';
+      const buildings = [
+        [80, 320, 140], [260, 440, 180], [490, 290, 130], [670, 510, 200], [920, 380, 160], [1120, 460, 180],
+      ];
+      const floorY = height * 0.77;
+      buildings.forEach(([bx, bh, bw]) => {
+        ctx.fillRect(bx * s + parX, floorY - bh * s, bw * s, bh * s);
+      });
+
+      // Comic action speed lines during sprint
+      const speedAlpha = clamp(1 - Math.abs(t - 0.65) * 1.6, 0, 1);
+      if (speedAlpha > 0.02) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(17, 17, 17, ${(speedAlpha * 0.35).toFixed(2)})`;
+        ctx.lineWidth = 4 * s;
+        for (let i = 0; i < 14; i++) {
+          const ly = height * (0.2 + (i * 0.045));
+          const lx = ((i * 290 - t * 2400) % (width + 400)) + 200;
+          ctx.beginPath();
+          ctx.moveTo(lx, ly);
+          ctx.lineTo(lx - 240 * s, ly);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Ground plane
+      ctx.fillStyle = '#111111';
+      ctx.fillRect(0, floorY + 10 * s, width, height - floorY);
+
+      // Landing shockwave ring at t = 1.15s
+      const stompP = clamp((t - 1.15) / 0.45, 0, 1);
+      if (stompP > 0 && stompP < 1) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(255, 59, 29, ${(1 - stompP).toFixed(3)})`;
+        ctx.lineWidth = (1 - stompP) * 18 * s;
+        ctx.beginPath();
+        ctx.ellipse(charX, floorY + 8 * s, (40 + stompP * 320) * s, (10 + stompP * 55) * s, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Onion-skin motion blur echo frames during the leap!
+      if (t > 0.2 && t < 1.2) {
+        for (let echo = 3; echo >= 1; echo--) {
+          const et = Math.max(0, t - echo * 0.045);
+          const ep = easeOutCubic(remap(et, 0.15, 1.15));
+          const ex = remap(ep, 0, 1, width * 0.05, width * 0.42);
+          const ejt = clamp((et - 0.65) / 0.5, 0, 1);
+          const eArc = ejt > 0 && ejt < 1 ? Math.sin(ejt * Math.PI) * 260 * s : 0;
+          ctx.save();
+          ctx.globalAlpha = 0.12 * (4 - echo) * 0.45;
+          drawStickman(ctx, {
+            x: ex,
+            y: floorY - eArc,
+            scale: 1.55 * s,
+            pose: computePose(ejt > 0 ? 'celebrate' : 'walk', et * 1.9),
+            color: '#FF3B1D',
+            accent: '#FF3B1D',
+            expression: 'focused',
+          });
+          ctx.restore();
+        }
+      }
+
+      // Main hero stickman pose
+      let pose;
+      if (t < 0.65) {
+        pose = computePose('walk', t * 1.9);
+      } else if (t < 1.15) {
+        pose = computePose('celebrate', t * 1.4);
+      } else {
+        const b = easeOutCubic(remap(t, 1.15, 1.45));
+        pose = blendPoses(computePose('celebrate', 1.15), computePose('point', t * 1.1), b);
+      }
+
+      // Squash & stretch on landing impact
+      const stompEnergy = impactPulse(t, 1.15, 10);
+      ctx.save();
+      ctx.translate(charX, floorY);
+      ctx.scale(1 + stompEnergy * 0.24, 1 - stompEnergy * 0.22);
+      ctx.translate(-charX, -floorY);
+      drawStickman(ctx, {
+        x: charX,
+        y: floorY - jumpArc,
+        scale: 1.55 * s,
+        pose,
+        color: '#111111',
+        accent: '#FF3B1D',
+        expression: t > 1.15 ? 'happy' : 'focused',
+        speech: t > 1.35 ? 'Hand-drawn boil + camera shake!' : '',
+      });
+      ctx.restore();
+
+      // Summoned kinetic callout burst at t = 2.15s
+      const burstS = spring(t - 2.15, { stiffness: 260, damping: 14 });
+      if (burstS > 0.01) {
+        const bx = width * 0.72;
+        const by = height * 0.36;
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.scale(burstS, burstS);
+        ctx.rotate(-0.08);
+        ctx.fillStyle = '#FF3B1D';
+        ctx.fillRect(-210 * s, -75 * s, 420 * s, 150 * s);
+        ctx.strokeStyle = '#111111';
+        ctx.lineWidth = 8 * s;
+        ctx.strokeRect(-210 * s, -75 * s, 420 * s, 150 * s);
+        ctx.fillStyle = '#F4F1EA';
+        ctx.font = `900 ${Math.round(52 * s)}px "Inter", "DejaVu Sans", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('24 / 30 / 60 FPS', 0, -14 * s);
+        ctx.font = `700 ${Math.round(28 * s)}px "Inter", "DejaVu Sans", sans-serif`;
+        ctx.fillText('CUSTOM ACTION RIGS', 0, 36 * s);
+        ctx.restore();
+      }
+
+      ctx.restore();
+
+      // Incoming vermilion whip-wipe reveal from Scene 1 (0.0 -> 0.28s)
+      const wipeIn = easeInOutCubic(clamp(t / 0.28, 0, 1));
+      if (wipeIn < 1) {
+        ctx.fillStyle = '#FF3B1D';
+        ctx.fillRect(0, 0, width * (1 - wipeIn), height);
+      }
+
+      // Outgoing shutter slam into Scene 3
+      const slamOut = easeInOutCubic(clamp((t - (duration - 0.26)) / 0.26, 0, 1));
+      if (slamOut > 0) {
+        ctx.fillStyle = '#0D0D0E';
+        ctx.fillRect(0, 0, width, (height / 2) * slamOut);
+        ctx.fillRect(0, height - (height / 2) * slamOut, width, (height / 2) * slamOut);
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #FAF8F2; }
+    canvas { display: block; width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <script type="module">
+    import { registerScene, getSceneConfig } from '/@omniframe/runtime/bridge.js';
+    import { easeOutBack, clamp } from '/@omniframe/runtime/easing.js';
+    import { computePose, drawStickman } from '/@omniframe/adapters/stickman.js';
+    import { cameraShake } from '/@omniframe/adapters/ae-fx.js';
+    import {
+      drawPaperBg, drawTriviaHeader, drawCard, drawRedX, drawVerbatimCaption
+    } from './trivia-ui.js';
+
+    const { width, height } = getSceneConfig();
+    const canvas = document.getElementById('c');
+    canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    const s = width / 720;
+
+    registerScene(({ t }) => {
+      drawPaperBg(ctx, width, height, s);
+
+      const shake1 = cameraShake(t, [0.45], 8 * s );
+      const shake2 = cameraShake(t, [1.85], 8 * s );
+      ctx.save();
+      ctx.translate(shake1.x + shake2.x, shake1.y + shake2.y);
+
+      drawTriviaHeader(ctx, width, s, (5.48 + t) / 33.50);
+
+      // Whiteboard scorecard
+      const bx = width * 0.14;
+      const by = height * 0.20;
+      const bw = width * 0.72;
+      const bh = 310 * s;
+      drawCard(ctx, bx, by, bw, bh, s, { fill: '#FFFFFF' });
+
+      // Row 1: Consistency
+      const r1Pop = easeOutBack(clamp(t / 0.25, 0, 1));
+      ctx.save();
+      ctx.globalAlpha = clamp(t / 0.15, 0, 1);
+      // Checkbox 1
+      drawCard(ctx, bx + 38 * s, by + 54 * s, 66 * s, 66 * s, s, { fill: '#FAF8F2', radius: 10, shadow: 4 });
+      drawRedX(ctx, bx + 71 * s, by + 87 * s, 44 * s, s, clamp((t - 0.35) / 0.22, 0, 1));
+      ctx.fillStyle = '#14181F';
+      ctx.font = `900 ${Math.round(36 * s)}px "Inter", "Helvetica Neue", "DejaVu Sans", sans-serif`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('CONSISTENCY', bx + 132 * s, by + 87 * s);
+      ctx.restore();
+
+      // Divider
+      ctx.strokeStyle = 'rgba(20, 24, 31, 0.14)';
+      ctx.lineWidth = 3 * s;
+      ctx.beginPath();
+      ctx.moveTo(bx + 36 * s, by + 155 * s);
+      ctx.lineTo(bx + bw - 36 * s, by + 155 * s);
+      ctx.stroke();
+
+      // Row 2: Choose you fully
+      if (t >= 1.50) {
+        const r2Alpha = clamp((t - 1.50) / 0.15, 0, 1);
+        ctx.save();
+        ctx.globalAlpha = r2Alpha;
+        drawCard(ctx, bx + 38 * s, by + 190 * s, 66 * s, 66 * s, s, { fill: '#FAF8F2', radius: 10, shadow: 4 });
+        drawRedX(ctx, bx + 71 * s, by + 223 * s, 44 * s, s, clamp((t - 1.78) / 0.22, 0, 1));
+        ctx.fillStyle = '#14181F';
+        ctx.font = `900 ${Math.round(34 * s)}px "Inter", "Helvetica Neue", "DejaVu Sans", sans-serif`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('CHOOSE YOU FULLY', bx + 132 * s, by + 223 * s);
+        ctx.restore();
+      }
+
+      // Stickman shrugging below scorecard
+      const shrugPose = {
+        ...computePose('idle', t),
+        lShoulder: 0.72 + Math.sin(t * 5) * 0.08,
+        lElbow: 1.55,
+        rShoulder: -0.72 - Math.sin(t * 5) * 0.08,
+        rElbow: -1.55,
+        headTilt: Math.sin(t * 4) * 0.1,
+      };
+      drawStickman(ctx, {
+        x: width * 0.5,
+        y: height * 0.67,
+        scale: 0.84 * s,
+        pose: shrugPose,
+        color: '#14181F',
+        accent: '#E53935',
+        lineWidth: 10,
+        expression: 'focused',
+      });
+
+      // Exact verbatim captions
+      if (t < 1.62) {
+        drawVerbatimCaption(ctx, width, height, s, ["They didn't give you", "consistency."], "consistency", easeOutBack(clamp(t / 0.18, 0, 1)));
+      } else {
+        drawVerbatimCaption(ctx, width, height, s, ["They didn't choose", "you fully."], "choose", easeOutBack(clamp((t - 1.62) / 0.18, 0, 1)));
+      }
+
+      ctx.restore();
+    });
+  </script>
+</body>
+</html>

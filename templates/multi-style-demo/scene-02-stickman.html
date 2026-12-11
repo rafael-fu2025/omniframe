@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #FAF8F2; }
+    canvas { display: block; width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <script type="module">
+    import { registerScene, getSceneConfig } from '/@omniframe/runtime/bridge.js';
+    import { remap, easeOutCubic, spring } from '/@omniframe/runtime/easing.js';
+    import { computePose, blendPoses, drawStickman } from '/@omniframe/adapters/stickman.js';
+
+    const { width, height, props } = getSceneConfig();
+    const canvas = document.getElementById('c');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+
+    const s = width / 1080;
+    const idxLabel = props.index || '02 / 2D CANVAS RIG';
+    const title = props.title || 'Stickman Explainers';
+    const speech = props.speech || 'Every joint is code.';
+
+    registerScene(({ t }) => {
+      // Warm drafting-paper background (flat, zero gradients)
+      ctx.fillStyle = '#FAF8F2';
+      ctx.fillRect(0, 0, width, height);
+
+      // Architectural crosshair registration marks
+      ctx.strokeStyle = '#D6D2C4';
+      ctx.lineWidth = Math.max(1, 1.5 * s);
+      const step = Math.round(120 * s);
+      const cross = 6 * s;
+      for (let x = step; x < width; x += step) {
+        for (let y = step; y < height; y += step) {
+          ctx.beginPath();
+          ctx.moveTo(x - cross, y); ctx.lineTo(x + cross, y);
+          ctx.moveTo(x, y - cross); ctx.lineTo(x, y + cross);
+          ctx.stroke();
+        }
+      }
+
+      // Top editorial header bar
+      const margin = 84 * s;
+      ctx.strokeStyle = '#111111';
+      ctx.lineWidth = Math.max(2, 2.5 * s);
+      ctx.beginPath();
+      ctx.moveTo(margin, height * 0.115);
+      ctx.lineTo(width - margin, height * 0.115);
+      ctx.stroke();
+
+      ctx.fillStyle = '#E03E2D';
+      ctx.font = `700 ${Math.round(28 * s)}px "Inter", "Helvetica Neue", "DejaVu Sans", sans-serif`;
+      ctx.textAlign = 'left';
+      ctx.fillText(idxLabel, margin, height * 0.095);
+
+      ctx.fillStyle = '#111111';
+      ctx.textAlign = 'right';
+      ctx.fillText('CANVAS 2D', width - margin, height * 0.095);
+
+      // Crisp left-aligned headline
+      const titleP = easeOutCubic(remap(t, 0.05, 0.45));
+      ctx.save();
+      ctx.globalAlpha = titleP;
+      ctx.translate(0, (1 - titleP) * 28 * s);
+      ctx.fillStyle = '#111111';
+      ctx.font = `900 ${Math.round(74 * s)}px "Inter", "Helvetica Neue", "DejaVu Sans", sans-serif`;
+      ctx.textAlign = 'left';
+      ctx.fillText(title, margin, height * 0.195);
+      ctx.restore();
+
+      // Framed whiteboard diagram card on upper-right
+      const boardP = easeOutCubic(remap(t, 0.85, 1.35));
+      if (boardP > 0.01) {
+        const bx = width * 0.46;
+        const by = height * 0.27;
+        const bw = width * 0.46;
+        const bh = height * 0.20;
+        ctx.save();
+        ctx.globalAlpha = boardP;
+        ctx.translate(0, (1 - boardP) * 22 * s);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = '#111111';
+        ctx.lineWidth = Math.max(2.5, 4 * s);
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.strokeRect(bx, by, bw, bh);
+
+        // Simple animated ink bar chart inside the whiteboard
+        ctx.fillStyle = '#111111';
+        ctx.font = `700 ${Math.round(24 * s)}px "Inter", "DejaVu Sans", sans-serif`;
+        ctx.textAlign = 'left';
+        ctx.fillText('JOINT RIG TELEMETRY', bx + 28 * s, by + 48 * s);
+
+        const bars = [0.45, 0.78, 0.62, 0.92];
+        bars.forEach((val, bi) => {
+          const grow = spring(t - (1.15 + bi * 0.12), { stiffness: 180, damping: 18 });
+          const barW = 54 * s;
+          const maxH = bh - 110 * s;
+          const h = maxH * val * grow;
+          const x = bx + 36 * s + bi * 102 * s;
+          const y = by + bh - 34 * s - h;
+          ctx.fillStyle = bi === 3 ? '#E03E2D' : '#111111';
+          ctx.fillRect(x, y, barW, Math.max(0, h));
+        });
+        ctx.restore();
+      }
+
+      // Crisp ground ink rule
+      const floorY = height * 0.81;
+      ctx.strokeStyle = '#111111';
+      ctx.lineWidth = Math.max(3, 5 * s);
+      ctx.beginPath();
+      ctx.moveTo(margin, floorY + 12 * s);
+      ctx.lineTo(width - margin, floorY + 12 * s);
+      ctx.stroke();
+
+      // Stickman walks in -> stops & points at the diagram -> celebrates
+      const walkProgress = easeOutCubic(remap(t, 0.0, 1.05));
+      const charX = remap(walkProgress, 0, 1, width * 0.14, width * 0.30);
+      const blendToAction = easeOutCubic(remap(t, 0.95, 1.35));
+      const pose = blendPoses(
+        computePose('walk', t),
+        t > 2.45 ? computePose('celebrate', t) : computePose('point', t),
+        blendToAction
+      );
+
+      drawStickman(ctx, {
+        x: charX,
+        y: floorY,
+        scale: 1.5 * s,
+        pose,
+        color: '#111111',
+        accent: '#E03E2D',
+        expression: t > 1.2 ? 'happy' : 'focused',
+        speech: t > 1.35 ? speech : '',
+      });
+
+      // Clean editorial footer
+      ctx.fillStyle = '#555555';
+      ctx.font = `600 ${Math.round(24 * s)}px "Inter", "DejaVu Sans", sans-serif`;
+      ctx.textAlign = 'left';
+      ctx.fillText('WALK  ·  POINT  ·  POSE BLENDING', margin, height * 0.88);
+    });
+  </script>
+</body>
+</html>

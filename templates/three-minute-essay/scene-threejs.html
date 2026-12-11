@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #EAE8E2;
+      color: #141414;
+      font-family: "Inter", "Helvetica Neue", "DejaVu Sans", sans-serif;
+    }
+    .topbar {
+      position: fixed;
+      top: 6vh; left: 8vw; right: 8vw;
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 2px solid #141414;
+      padding-bottom: 1.6vh;
+      font-size: 2.5vw;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      z-index: 10;
+    }
+    .idx { color: #FF4D00; }
+    .hud {
+      position: fixed;
+      left: 8vw; right: 8vw; bottom: 7.5vh;
+      border-top: 2px solid #141414;
+      padding-top: 2.2vh;
+      z-index: 10;
+    }
+    .headline {
+      font-size: 8.6vw;
+      font-weight: 900;
+      letter-spacing: -0.035em;
+      line-height: 1.02;
+      color: #141414;
+    }
+    .sub {
+      margin-top: 1.3vh;
+      font-size: 3.3vw;
+      font-weight: 600;
+      color: #4A4A46;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <span class="idx" id="idx">04 / THREE.JS 3D</span>
+    <span id="tag">MATTE STUDIO 3D</span>
+  </div>
+  <div class="hud" id="hud">
+    <div class="headline" id="headline">Real-Time 3D.</div>
+    <div class="sub" id="sub">Deterministic WebGL.</div>
+  </div>
+  <script type="module">
+    import { registerScene, getSceneConfig } from '/@omniframe/runtime/bridge.js';
+    import { easeOutCubic, clamp } from '/@omniframe/runtime/easing.js';
+    import * as THREE from '/@omniframe/three/build/three.module.js';
+
+    const { width, height, props } = getSceneConfig();
+    document.getElementById('idx').textContent = props.index || '04 / THREE.JS 3D';
+    document.getElementById('tag').textContent = props.tag || 'MATTE STUDIO 3D';
+    document.getElementById('headline').textContent = props.headline || 'Real-Time 3D.';
+    document.getElementById('sub').textContent = props.sub || 'Deterministic WebGL.';
+    const hud = document.getElementById('hud');
+    const sculpture = props.sculpture || 'dial';
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setSize(width, height, false);
+    renderer.setPixelRatio(1);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    renderer.domElement.style.cssText = 'width:100%;height:100%;display:block;';
+    document.body.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xEAE8E2);
+
+    const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 100);
+    scene.add(new THREE.HemisphereLight(0xFFFFFF, 0xBDB9AE, 1.25));
+    const key = new THREE.DirectionalLight(0xFFFDF8, 1.85);
+    key.position.set(5, 8, 6);
+    scene.add(key);
+    const fill = new THREE.DirectionalLight(0xE2E5EC, 0.7);
+    fill.position.set(-6, 3, -4);
+    scene.add(fill);
+
+    const matteCharcoal = new THREE.MeshStandardMaterial({ color: 0x1D1D1F, roughness: 0.65, metalness: 0.15 });
+    const brushedAlum = new THREE.MeshStandardMaterial({ color: 0xD4D2CB, roughness: 0.35, metalness: 0.55 });
+    const signalOrange = new THREE.MeshStandardMaterial({ color: 0xFF4D00, roughness: 0.42, metalness: 0.08 });
+    const wireMat = new THREE.MeshBasicMaterial({ color: 0x141414 });
+
+    const root = new THREE.Group();
+    root.position.y = 0.55;
+    scene.add(root);
+
+    let animateSculpture = () => {};
+
+    if (sculpture === 'dial') {
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.56, 0.34, 64), brushedAlum);
+      root.add(base);
+      const notchGeo = new THREE.BoxGeometry(0.11, 0.28, 0.18);
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2;
+        const n = new THREE.Mesh(notchGeo, matteCharcoal);
+        n.position.set(Math.cos(a) * 1.54, 0.02, Math.sin(a) * 1.54);
+        n.rotation.y = -a;
+        root.add(n);
+      }
+      const dialGroup = new THREE.Group();
+      dialGroup.position.y = 0.32;
+      root.add(dialGroup);
+      dialGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(0.98, 1.04, 0.34, 64), matteCharcoal));
+      const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.22, 32), signalOrange);
+      pin.position.set(0.64, 0.18, 0);
+      dialGroup.add(pin);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.88, 0.016, 12, 96), wireMat);
+      ring.rotation.x = Math.PI / 2;
+      root.add(ring);
+
+      animateSculpture = (t, progress) => {
+        root.rotation.x = 0.52 + Math.sin(t * 0.45) * 0.12;
+        root.rotation.z = -0.15 + Math.sin(t * 0.3) * 0.15;
+        dialGroup.rotation.y = progress * Math.PI * 3.0;
+        ring.rotation.y = -progress * 1.5;
+      };
+    } else if (sculpture === 'pillars') {
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.12, 3.4), brushedAlum);
+      floor.position.y = -1.0;
+      root.add(floor);
+      const heights = [0.7, 1.35, 1.9, 2.55, 1.55, 2.2, 1.1, 2.85, 1.7];
+      const pillars = [];
+      for (let i = 0; i < 9; i++) {
+        const gx = (i % 3) - 1;
+        const gz = Math.floor(i / 3) - 1;
+        const mat = i === 7 ? signalOrange : (i % 2 === 0 ? matteCharcoal : brushedAlum);
+        const m = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1, 0.62), mat);
+        m.position.set(gx * 0.92, -0.94, gz * 0.92);
+        root.add(m);
+        pillars.push({ mesh: m, targetH: heights[i], idx: i });
+      }
+      animateSculpture = (t, progress) => {
+        pillars.forEach((p) => {
+          const grow = easeOutCubic(clamp((t - p.idx * 0.22) / 1.1, 0, 1));
+          const pulse = 1 + Math.sin(t * 1.4 + p.idx) * 0.06;
+          const h = Math.max(0.05, p.targetH * grow * pulse);
+          p.mesh.scale.y = h;
+          p.mesh.position.y = -0.94 + h / 2;
+        });
+        root.rotation.y = -0.4 + progress * Math.PI * 1.25;
+      };
+    } else {
+      // Interlocking anodized gyroscopic QA rings
+      const r1 = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.10, 24, 96), brushedAlum);
+      const r2 = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.09, 24, 96), matteCharcoal);
+      const r3 = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.07, 24, 96), signalOrange);
+      const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.38, 0), matteCharcoal);
+      root.add(r1, r2, r3, core);
+
+      animateSculpture = (t) => {
+        r1.rotation.x = t * 0.45;
+        r1.rotation.y = t * 0.25;
+        r2.rotation.y = -t * 0.65;
+        r2.rotation.z = t * 0.35;
+        r3.rotation.x = -t * 0.9;
+        r3.rotation.z = -t * 0.5;
+        core.rotation.y = t * 1.1;
+        core.rotation.x = t * 0.7;
+      };
+    }
+
+    registerScene(({ t, progress }) => {
+      const intro = easeOutCubic(clamp(t / 0.9, 0, 1));
+      const sc = 0.78 + 0.22 * intro;
+      root.scale.set(sc, sc, sc);
+
+      animateSculpture(t, progress);
+
+      const angle = -0.4 + progress * 0.9;
+      camera.position.set(Math.sin(angle) * 7.8, 2.7 - progress * 0.4, Math.cos(angle) * 7.8);
+      camera.lookAt(0, 0.25, 0);
+      renderer.render(scene, camera);
+
+      const hudP = easeOutCubic(clamp((t - 0.25) / 0.55, 0, 1));
+      hud.style.opacity = String(hudP);
+      hud.style.transform = `translate3d(0, ${((1 - hudP) * 24).toFixed(2)}px, 0)`;
+    });
+  </script>
+</body>
+</html>
