@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { launchHeadlessBrowser } from './browser.mjs';
 import { renderSceneToVideo } from './render.mjs';
+import { renderBlenderSceneToVideo } from './blender.mjs';
 import { resolveVoiceover, mixAudioTracks, probeDuration } from './audio.mjs';
 
 export const MAX_DURATION_SECONDS = 180; // 3-minute max generation ceiling
@@ -164,7 +165,12 @@ export async function renderProject(inputPath, options = {}) {
 
   const outputPath = path.resolve(options.output || path.join(projectDir, 'output.mp4'));
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'omniframe-'));
-  const browser = await launchHeadlessBrowser();
+  let browser = null;
+  let browserPromise = null;
+  const getBrowser = () => {
+    if (!browserPromise) browserPromise = launchHeadlessBrowser().then((b) => (browser = b));
+    return browserPromise;
+  };
 
   try {
     const clips = new Array(manifest.scenes.length);
@@ -195,20 +201,41 @@ export async function renderProject(inputPath, options = {}) {
           options.onSceneStart({ index: i, total: manifest.scenes.length, scene, cached: false });
         }
 
-        await renderSceneToVideo({
-          browser,
-          projectDir,
-          sceneFile: scene.file,
-          outputPath: clipPath,
-          width,
-          height,
-          fps,
-          duration,
-          crf,
-          preset: encodePreset,
-          props: scene.props || {},
-          onProgress: options.onProgress,
-        });
+        const isBlender = scene.renderer === 'blender' || path.extname(scene.file || '').toLowerCase() === '.py';
+        if (isBlender) {
+          await renderBlenderSceneToVideo({
+            projectDir,
+            sceneFile: scene.file,
+            blendFile: scene.blendFile || null,
+            engine: scene.engine || 'BLENDER_EEVEE_NEXT',
+            samples: scene.samples ?? 16,
+            outputPath: clipPath,
+            width,
+            height,
+            fps,
+            duration,
+            crf,
+            preset: encodePreset,
+            props: scene.props || {},
+            onProgress: options.onProgress,
+          });
+        } else {
+          const activeBrowser = await getBrowser();
+          await renderSceneToVideo({
+            browser: activeBrowser,
+            projectDir,
+            sceneFile: scene.file,
+            outputPath: clipPath,
+            width,
+            height,
+            fps,
+            duration,
+            crf,
+            preset: encodePreset,
+            props: scene.props || {},
+            onProgress: options.onProgress,
+          });
+        }
 
         clips[i] = clipPath;
       }
@@ -273,7 +300,7 @@ export async function renderProject(inputPath, options = {}) {
       hasAudio: Boolean(mixedAudioPath),
     };
   } finally {
-    await browser.close();
+    if (browser) await browser.close();
     fs.rmSync(tempDir, { recursive: true, force: true });
   }
 }

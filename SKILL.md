@@ -50,6 +50,11 @@ When building **60fps macro 3D camera-tracking scenes** (like `templates/vscode-
    `translate3d(screenX, screenY, 0) rotateX(...) rotateY(...) rotateZ(...) scale(zoom) translate3d(-camX, -camY, 0)` using `toFixed(3)` sub-pixel precision.
 3. Avoid rebuilding `innerHTML` on frames where visible characters/popups haven't changed, and skip per-frame canvas grain at 60fps to keep renders fast.
 
+## High-Craft 3D: PBR Three.js & Headless Blender EEVEE/Cycles
+
+- **Three.js PBR (`/@omniframe/adapters/three3d.js`):** Always use `createThreeStage({ preset: 'daylight' | 'studio', ibl: true })` for `RoomEnvironment` PBR reflections + `ACESFilmic` tone mapping, `RoundedBoxGeometry` instead of raw sharp cubes, `createSkyDome()`, `createSurfaceTexture()`, `createContactShadow()`, and `loadGLTF('assets/model.glb')` for real 3D meshes.
+- **Blender EEVEE / Cycles (`renderer: "blender"`):** For studio-grade 3D character animation (e.g., Roblox-style rigged town stories or complex `.blend` environments), set `"renderer": "blender"` and `"file": "scene.py"` (plus optional `"blendFile"`) in `project.json`. OmniFrame passes `--omniframe-config <json>` to Blender, encodes the PNG frames with FFmpeg, and caches/stitches/masters audio identically to Chromium scenes.
+
 ## Reference Templates (`templates/`)
 
 - `templates/vscode-macro-replica` — 60fps 3D macro VS Code lyric video (`createSpringCamera`, OLED phosphor bloom, active-line glass reflection, Error Lens pill, IntelliSense popup)

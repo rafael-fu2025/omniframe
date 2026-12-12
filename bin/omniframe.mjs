@@ -5,6 +5,7 @@ import { execSync } from 'node:child_process';
 import { renderProject, PRESETS, MAX_DURATION_SECONDS } from '../src/engine/timeline.mjs';
 import { generateContactSheet } from '../src/engine/inspect.mjs';
 import { findChromeExecutable } from '../src/engine/browser.mjs';
+import { findBlenderExecutable } from '../src/engine/blender.mjs';
 
 function parseArgs(argv) {
   const positional = [];
@@ -77,7 +78,17 @@ async function main() {
     console.log('Node:     ', process.version);
     console.log('Chrome:   ', chrome || 'Using Playwright bundled Chromium');
     console.log('FFmpeg:   ', ffmpegVer);
+    const blender = findBlenderExecutable();
+    let blenderInfo = 'not installed (optional: required only for renderer: "blender" scenes)';
+    if (blender) {
+      try {
+        blenderInfo = `${execSync(`"${blender}" --version`, { encoding: 'utf8' }).split('\n')[0].trim()} (${blender})`;
+      } catch {
+        blenderInfo = blender;
+      }
+    }
     console.log('Edge-TTS: ', edgeTts);
+    console.log('Blender:  ', blenderInfo);
     return;
   }
 

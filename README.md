@@ -14,7 +14,8 @@ Unlike rigid template-locked video generators, OmniFrame decouples the **determi
 
 - **Kinetic Typography & Motion Graphics** — HTML/CSS/SVG + damped spring physics, per-character 3D rigs, and editorial layouts
 - **2D Procedural Stickman & Whiteboard Explainers** — Canvas 2D articulated stickman rig with pose blending (`walk`, `wave`, `point`, `celebrate`, `idle`), expressions, and Shorts/Reels trivia or story formats
-- **Three.js 3D WebGL Scenes** — deterministic 3D geometry, PBR lighting, exploded-view assemblies, and orbital cameras (bundled locally, zero CDN required)
+- **Three.js PBR 3D WebGL Scenes** — `RoomEnvironment` IBL reflections, `ACESFilmic` tone mapping, `RoundedBoxGeometry`, procedural textures, sky domes, and `loadGLTF()` for `.glb`/`.gltf` models (bundled locally, zero CDN required)
+- **Blender EEVEE / Cycles Backend (`renderer: "blender"`)** — optional headless Blender scene rendering (`scene.py` + `.blend` rigs/assets) plugged directly into OmniFrame's cache, transitions, audio master, and contact-sheet QA
 - **After Effects–Grade FX (`ae-fx.js`)** — keyframe tracks, anticipate-snap easing, impact pulses, camera shake, 35mm film grain, SVG line boil, and per-character animation rigs
 - **Full Audio Mastering Pipeline** — pluggable TTS narration (`edge-tts`, OpenAI, ElevenLabs, or pre-generated WAV/MP3), background music with automatic FFmpeg `sidechaincompress` ducking, and EBU R128 `-14 LUFS` loudness normalization
 - **Up to 60fps & 3-Minute (180s) Timelines** — parallel Chromium worker pool (`--concurrency`) and per-scene disk caching (`.omniframe-cache/`) so editing one scene only re-renders that scene
@@ -86,7 +87,7 @@ project.json (timeline + aspect preset + transitions + TTS/music audio)
 | --- | --- |
 | `kinetic-type.js` | Staggered word/line reveals and kinetic typography helpers |
 | `stickman.js` | Articulated 2D Canvas stickman rig with pose blending and expressions |
-| `three3d.js` | Deterministic Three.js WebGL bootstrapper with local module resolution |
+| `three3d.js` | PBR Three.js studio stage (`RoomEnvironment` IBL, `ACESFilmic`, `RoundedBoxGeometry`, `loadGLTF`, sky dome, surface textures) |
 | `ae-fx.js` | `keyframeTrack`, `easeAnticipateSnap`, `impactPulse`, `cameraShake`, `createSpringCamera`, `mountFilmGrain`, `mountLineBoilFilter`, `buildCharRig` |
 | `captions.js` | Synced Shorts/Reels caption overlays |
 

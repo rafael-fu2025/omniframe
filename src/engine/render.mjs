@@ -37,10 +37,17 @@ export async function renderSceneToVideo({
       await route.fulfill({ status: 404, contentType: 'text/plain', body: `Not found: ${url.pathname}` });
       return;
     }
+    let body = fs.readFileSync(resolved.filePath);
+    if (url.pathname.startsWith('/@omniframe/three/examples/jsm/') && url.pathname.endsWith('.js')) {
+      body = Buffer.from(
+        body.toString('utf8').replace(/from\s+['"]three['"]/g, "from '/@omniframe/three/build/three.module.js'"),
+        'utf8'
+      );
+    }
     await route.fulfill({
       status: 200,
       contentType: resolved.contentType,
-      body: fs.readFileSync(resolved.filePath),
+      body,
     });
   });
 
