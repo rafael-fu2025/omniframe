@@ -1,0 +1,16 @@
+{
+  "name": "vscode-lyrics-na-para-bang",
+  "preset": "9:16-hd",
+  "fps": 24,
+  "maxDuration": 180,
+  "concurrency": 1,
+  "crf": 18,
+  "scenes": [
+    {
+      "id": "vscode-chorus",
+      "file": "scene-01-vscode.html",
+      "duration": 24.0,
+      "transition": { "type": "none", "duration": 0 }
+    }
+  ]
+}

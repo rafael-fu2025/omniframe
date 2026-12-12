@@ -156,3 +156,60 @@ export function buildCharRig(container, text) {
     },
   };
 }
+
+/**
+ * Pre-simulates a deterministic 2nd-order critically damped spring camera at 120 Hz.
+ * Eliminates stepping/jitter on 60fps macro pans and line transitions while exposing
+ * instantaneous horizontal velocity (`vx`) for organic gimbal banking.
+ *
+ * @param {(time: number) => { x: number, y: number }} targetFn Continuous target position as a function of time
+ * @param {object} [opts]
+ * @param {number} [opts.duration=30] Total timeline duration in seconds
+ * @param {number} [opts.omegaX=6.2] Horizontal spring frequency (higher = snappier tracking)
+ * @param {number} [opts.omegaY=5.4] Vertical spring frequency
+ * @param {number} [opts.simHz=120] Internal simulation sample rate
+ */
+export function createSpringCamera(targetFn, {
+  duration = 30,
+  omegaX = 6.2,
+  omegaY = 5.4,
+  simHz = 120,
+} = {}) {
+  const dt = 1 / simHz;
+  const steps = Math.max(4, Math.ceil((duration + 1) * simHz));
+  const trackX = new Float32Array(steps);
+  const trackY = new Float32Array(steps);
+  const trackVx = new Float32Array(steps);
+
+  const init = targetFn(0);
+  let x = init.x;
+  let y = init.y;
+  let vx = 0;
+  let vy = 0;
+
+  for (let i = 0; i < steps; i++) {
+    const tgt = targetFn(i * dt);
+    const ax = (tgt.x - x) * (omegaX * omegaX) - 2 * omegaX * vx;
+    const ay = (tgt.y - y) * (omegaY * omegaY) - 2 * omegaY * vy;
+    vx += ax * dt;
+    vy += ay * dt;
+    x += vx * dt;
+    y += vy * dt;
+    trackX[i] = x;
+    trackY[i] = y;
+    trackVx[i] = vx;
+  }
+
+  return {
+    sample(t) {
+      const idx = clamp(t * simHz, 0, steps - 2);
+      const i0 = Math.floor(idx);
+      const f = idx - i0;
+      return {
+        x: lerp(trackX[i0], trackX[i0 + 1], f),
+        y: lerp(trackY[i0], trackY[i0 + 1], f),
+        vx: lerp(trackVx[i0], trackVx[i0 + 1], f),
+      };
+    },
+  };
+}

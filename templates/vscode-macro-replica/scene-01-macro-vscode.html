@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #000000;
+      font-family: "JetBrains Mono", "Fira Code", "DejaVu Sans Mono", "Consolas", monospace;
+    }
+
+    .viewport {
+      position: relative;
+      width: 100%; height: 100%;
+      overflow: hidden;
+      background: #010103;
+      perspective: 840px;
+      perspective-origin: 50% 48%;
+    }
+
+    .editor-3d {
+      position: absolute;
+      left: 0; top: 0;
+      width: 1120px;
+      min-height: 760px;
+      background: #04050A;
+      transform-style: preserve-3d;
+      transform-origin: 0 0;
+      will-change: transform;
+      padding: 0 0 180px 0;
+      backface-visibility: hidden;
+    }
+
+    .ide-tabs {
+      height: 36px;
+      background: #08090F;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      display: flex;
+      align-items: center;
+      padding-left: 56px;
+      gap: 2px;
+      font-size: 13px;
+      color: #5C6378;
+    }
+    .ide-tab {
+      display: flex; align-items: center; gap: 7px;
+      height: 100%; padding: 0 16px;
+      border-right: 1px solid rgba(255,255,255,0.05);
+    }
+    .ide-tab.active {
+      background: #04050A;
+      color: #A6B0CF;
+      border-top: 1px solid #FFD166;
+    }
+    .ts-dot {
+      width: 11px; height: 11px; border-radius: 2px;
+      background: #E0AF68;
+      display: inline-block;
+    }
+    .ide-crumb {
+      height: 28px;
+      padding: 0 56px;
+      display: flex; align-items: center; gap: 8px;
+      font-size: 12px;
+      color: #4A5168;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      margin-bottom: 18px;
+    }
+    .ide-crumb .fn { color: #E0AF68; }
+
+    .code-body {
+      position: relative;
+      padding-top: 8px;
+    }
+
+    .row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      height: 46px;
+      padding-left: 16px;
+      font-size: 26px;
+      line-height: 46px;
+      white-space: pre;
+    }
+    .row.inactive {
+      opacity: 0.45;
+      filter: blur(0.45px);
+    }
+    .row.active {
+      opacity: 1;
+      background: linear-gradient(90deg, rgba(120, 155, 255, 0.085) 0%, rgba(120, 155, 255, 0.04) 75%, transparent 100%);
+      border-top: 1px solid rgba(130, 170, 255, 0.09);
+      border-bottom: 1px solid rgba(130, 170, 255, 0.09);
+    }
+
+    .gutter {
+      width: 44px;
+      font-size: 14px;
+      color: #2B3042;
+      text-align: right;
+      padding-right: 14px;
+      flex-shrink: 0;
+      position: relative;
+    }
+    .row.active .gutter { color: #677396; }
+    .git-bar {
+      position: absolute;
+      right: 4px; top: 4px; bottom: 4px;
+      width: 2.5px;
+      background: #2ECC71;
+      opacity: 0.75;
+    }
+
+    .line-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    /* Mirrored glossy OLED glass reflection right below active line */
+    .reflection {
+      position: absolute;
+      left: 0;
+      top: 40px;
+      transform: scaleY(-0.82);
+      transform-origin: top left;
+      opacity: 0.34;
+      filter: blur(2.2px);
+      pointer-events: none;
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0) 80%);
+      mask-image: linear-gradient(to bottom, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0) 80%);
+    }
+
+    /* Neon-on-OLED syntax palette */
+    .c-kw  { color: #D96BFF; text-shadow: 0 0 14px rgba(217,107,255,0.45); }
+    .c-fn  { color: #56B6FF; text-shadow: 0 0 14px rgba(86,182,255,0.45); }
+    .c-var { color: #FF4F79; text-shadow: 0 0 14px rgba(255,79,121,0.45); }
+    .c-str { color: #FFD166; text-shadow: 0 0 14px rgba(255,209,102,0.48); }
+    .c-op  { color: #7CC7FF; text-shadow: 0 0 10px rgba(124,199,255,0.35); }
+    .c-pun { color: #9BA5C2; }
+    .c-cmt { color: #FF6BA9; font-style: italic; text-shadow: 0 0 16px rgba(255,107,169,0.55); }
+    .c-err {
+      color: #FF4F79;
+      text-decoration: underline wavy #FF2A55;
+      text-underline-offset: 4px;
+      text-decoration-thickness: 2px;
+      text-shadow: 0 0 14px rgba(255,42,85,0.55);
+    }
+
+    .caret {
+      display: inline-block;
+      width: 3px;
+      height: 30px;
+      background: #FFFFFF;
+      border-radius: 1px;
+      margin-left: 1px;
+      box-shadow: 0 0 8px #FFFFFF, 0 0 18px var(--caret-glow, #56B6FF), 0 0 32px var(--caret-glow, #56B6FF);
+    }
+
+    .error-lens {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: 14px;
+      padding: 2px 10px;
+      height: 26px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #FF5577;
+      background: rgba(255, 36, 76, 0.16);
+      border-left: 2.5px solid #FF2A55;
+      border-radius: 2px;
+      box-shadow: 0 0 18px rgba(255, 36, 76, 0.28);
+      white-space: nowrap;
+    }
+
+    .intellisense {
+      position: absolute;
+      top: 42px;
+      left: 190px;
+      width: 195px;
+      background: rgba(14, 17, 26, 0.94);
+      border: 1px solid rgba(110, 145, 220, 0.28);
+      border-radius: 6px;
+      padding: 4px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.78);
+      z-index: 20;
+      font-size: 14px;
+    }
+    .is-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 5px 9px;
+      border-radius: 4px;
+      color: #7D87A3;
+      line-height: 18px;
+    }
+    .is-item.selected {
+      background: rgba(56, 118, 224, 0.34);
+      color: #FFE08A;
+    }
+    .is-tag { font-size: 11px; color: #56607A; }
+
+    .vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(to bottom,
+          rgba(0,0,0,0.92) 0%,
+          rgba(0,0,0,0.34) 18%,
+          rgba(0,0,0,0.0) 36%,
+          rgba(0,0,0,0.0) 64%,
+          rgba(0,0,0,0.58) 82%,
+          rgba(0,0,0,0.96) 100%),
+        radial-gradient(ellipse at 50% 48%, rgba(0,0,0,0) 45%, rgba(0,0,0,0.72) 100%);
+      z-index: 30;
+    }
+
+    .fade-veil {
+      position: absolute;
+      inset: 0;
+      background: #000000;
+      pointer-events: none;
+      z-index: 40;
+    }
+  </style>
+</head>
+<body>
+  <div class="viewport">
+    <div class="editor-3d" id="editor">
+      <div class="ide-tabs">
+        <div class="ide-tab active"><span class="ts-dot"></span>inAnotherLife.ts</div>
+        <div class="ide-tab">regret.d.ts</div>
+      </div>
+      <div class="ide-crumb">
+        <span>src</span><span>›</span><span>inAnotherLife.ts</span><span>›</span><span class="fn">fn regret</span>
+      </div>
+      <div class="code-body" id="code"></div>
+    </div>
+    <div class="vignette"></div>
+    <div class="fade-veil" id="fade"></div>
+  </div>
+
+  <script type="module">
+    import { registerScene, getSceneConfig } from '/@omniframe/runtime/bridge.js';
+    import { clamp, easeOutCubic, easeInOutCubic, lerp } from '/@omniframe/runtime/easing.js';
+    import { impactPulse, createSpringCamera } from '/@omniframe/adapters/ae-fx.js';
+
+    const { width, height } = getSceneConfig();
+
+    const CHAR_W = 15.65;
+    const ROW_H = 46;
+    const CODE_TOP = 90;
+    const GUTTER_W = 60;
+
+    const LINES = [
+      {
+        start: 0.0, end: 0.01, glow: '#D96BFF',
+        tokens: [
+          ['c-kw', 'async function '], ['c-fn', 'regret'], ['c-op', '('],
+          ['c-var', 'you'], ['c-op', ') '], ['c-kw', '{'],
+        ],
+      },
+      {
+        start: 0.65, end: 2.25, glow: '#56B6FF',
+        tokens: [
+          ['c-pun', '  '], ['c-var', 'i'], ['c-pun', '.'], ['c-fn', 'shouldveTold'],
+          ['c-op', '('], ['c-var', 'you'], ['c-pun', ','],
+        ],
+      },
+      {
+        start: 2.30, end: 4.75, glow: '#FFD166',
+        tokens: [
+          ['c-pun', '    '], ['c-var', 'whatYou'], ['c-pun', '.'], ['c-fn', 'meantTo'],
+          ['c-op', '('], ['c-str', '"me"'], ['c-op', '));'],
+        ],
+      },
+      {
+        start: 5.45, end: 7.25, glow: '#FF6BA9', git: true,
+        tokens: [
+          ['c-pun', '  '], ['c-cmt', '// whoa...'],
+        ],
+      },
+      {
+        start: 7.55, end: 10.65, glow: '#FF4F79', errorAfter: 10.15,
+        tokens: [
+          ['c-pun', '  '], ['c-kw', 'cause'], ['c-pun', '.'], ['c-kw', 'nowI'],
+          ['c-pun', '.'], ['c-err', 'pay'], ['c-op', '('], ['c-str', '"the price"'], ['c-op', ');'],
+        ],
+      },
+      {
+        start: 11.40, end: 11.41, glow: '#56B6FF',
+        tokens: [['c-pun', '']],
+      },
+      {
+        start: 11.55, end: 14.55, glow: '#FFD166',
+        tokens: [
+          ['c-pun', '  '], ['c-kw', 'if '], ['c-op', '('], ['c-fn', 'inAnother'],
+          ['c-op', '('], ['c-str', '"life"'], ['c-op', ')) '], ['c-kw', '{'],
+        ],
+      },
+      {
+        start: 15.20, end: 16.55, glow: '#56B6FF',
+        tokens: [
+          ['c-pun', '    '], ['c-fn', 'iWouldBe'], ['c-op', '('],
+        ],
+      },
+      {
+        start: 16.65, end: 18.45, glow: '#FFD166', popupStart: 17.05, popupEnd: 18.05,
+        tokens: [
+          ['c-pun', '      '], ['c-var', 'your'], ['c-op', '('], ['c-str', '"girl"'], ['c-op', '));'],
+        ],
+      },
+      {
+        start: 18.65, end: 21.35, glow: '#FFD166',
+        tokens: [
+          ['c-pun', '    '], ['c-fn', 'weKeep'], ['c-pun', '.'], ['c-fn', 'allOur'],
+          ['c-op', '('], ['c-str', '"promises"'], ['c-op', ');'],
+        ],
+      },
+      {
+        start: 21.55, end: 24.30, glow: '#FFD166',
+        tokens: [
+          ['c-pun', '    '], ['c-kw', 'return '], ['c-var', 'usAgainst'],
+          ['c-op', '('], ['c-str', '"the world"'], ['c-op', ');'],
+        ],
+      },
+      {
+        start: 24.35, end: 24.55, glow: '#D96BFF',
+        tokens: [['c-pun', '  '], ['c-kw', '}']],
+      },
+      {
+        start: 24.55, end: 24.75, glow: '#D96BFF',
+        tokens: [['c-kw', '}']],
+      },
+    ];
+
+    function lineLen(line) {
+      return line.tokens.reduce((acc, [, s]) => acc + s.length, 0);
+    }
+
+    // Continuous fractional caret target (NO Math.floor stepping!)
+    function getContinuousTarget(time) {
+      let activeIdx = 0;
+      let fracChars = 0;
+      for (let i = 0; i < LINES.length; i++) {
+        if (time >= LINES[i].start) {
+          activeIdx = i;
+          const full = lineLen(LINES[i]);
+          const dur = Math.max(0.02, LINES[i].end - LINES[i].start);
+          const p = clamp((time - LINES[i].start) / dur, 0, 1);
+          fracChars = i === 0 ? full * 0.55 : full * p;
+        }
+      }
+      // Subtle lead-in anticipation when a new line is about to start
+      const tx = GUTTER_W + fracChars * CHAR_W;
+      const ty = CODE_TOP + activeIdx * ROW_H + ROW_H * 0.5;
+      return { x: tx, y: ty };
+    }
+
+    // Pre-simulate a deterministic 120Hz critically damped spring camera for 60fps tracking
+    const springCam = createSpringCamera(getContinuousTarget, {
+      duration: 26,
+      omegaX: 6.2,
+      omegaY: 5.4,
+      simHz: 120,
+    });
+    const sampleCamera = (time) => springCam.sample(time);
+
+    const editorEl = document.getElementById('editor');
+    const codeEl = document.getElementById('code');
+    const fadeEl = document.getElementById('fade');
+
+    function esc(s) {
+      return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function sliceTokens(tokens, count) {
+      let rem = count;
+      let html = '';
+      for (const [cls, text] of tokens) {
+        if (rem <= 0) break;
+        const part = text.slice(0, rem);
+        rem -= part.length;
+        html += `<span class="${cls}">${esc(part)}</span>`;
+      }
+      return html;
+    }
+
+    let lastDomKey = '';
+
+    registerScene(({ t }) => {
+      // Smooth fade in & fade out
+      const fadeIn = 1 - easeOutCubic(clamp(t / 0.55, 0, 1));
+      const fadeOut = easeInOutCubic(clamp((t - 24.75) / 1.05, 0, 1));
+      fadeEl.style.opacity = Math.max(fadeIn, fadeOut).toFixed(4);
+
+      // Sample pre-simulated buttery-smooth spring camera
+      const cam = sampleCamera(t);
+
+      // Smooth cinematic pull-backs on phrase climaxes + finale
+      const pull1 = Math.exp(-Math.pow((t - 5.05) / 0.48, 2)) * 0.40;
+      const pull2 = Math.exp(-Math.pow((t - 14.85) / 0.48, 2)) * 0.52;
+      const finalePull = easeInOutCubic(clamp((t - 24.25) / 1.25, 0, 1)) * 1.15;
+      const zoom = Math.max(1.05, 2.55 - pull1 - pull2 - finalePull + impactPulse(t, 11.55, 5.2) * 0.11);
+
+      // Velocity-coupled organic gimbal banking (tilts slightly into horizontal pans!)
+      const panBank = clamp(cam.vx * 0.0085, -4.5, 4.5);
+      const rotX = 14.0 + Math.sin(t * 0.52) * 3.0;
+      const rotY = -12.0 + Math.cos(t * 0.40) * 4.2 + panBank;
+      const rotZ = -5.0 + Math.sin(t * 0.60) * 1.8 - panBank * 0.35;
+
+      const screenTargetX = width * 0.56;
+      const screenTargetY = height * 0.49;
+
+      // Exact sub-pixel 3D pivot transform (zero Z-drift, zero stepping!)
+      editorEl.style.transform =
+        `translate3d(${screenTargetX.toFixed(3)}px, ${screenTargetY.toFixed(3)}px, 0px) ` +
+        `rotateX(${rotX.toFixed(3)}deg) rotateY(${rotY.toFixed(3)}deg) rotateZ(${rotZ.toFixed(3)}deg) ` +
+        `scale(${zoom.toFixed(5)}) ` +
+        `translate3d(${(-cam.x).toFixed(3)}px, ${(-cam.y).toFixed(3)}px, 0px)`;
+
+      // Determine active line & visible char counts
+      let activeIdx = 0;
+      const counts = new Array(LINES.length).fill(0);
+      for (let i = 0; i < LINES.length; i++) {
+        if (t >= LINES[i].start) {
+          activeIdx = i;
+          const full = lineLen(LINES[i]);
+          const dur = Math.max(0.02, LINES[i].end - LINES[i].start);
+          const p = i === 0 ? 1 : clamp((t - LINES[i].start) / dur, 0, 1);
+          counts[i] = Math.floor(full * p);
+        } else if (i === 0) {
+          counts[0] = lineLen(LINES[0]);
+        }
+      }
+
+      // Quantize error/popup animation to avoid redundant DOM rebuilds when idle
+      const errP = LINES[4].errorAfter && t >= LINES[4].errorAfter
+        ? Math.round(easeOutCubic(clamp((t - LINES[4].errorAfter) / 0.22, 0, 1)) * 20) / 20
+        : 0;
+      const popP = (t >= 17.05 && t <= 18.05)
+        ? Math.round(easeOutCubic(clamp((t - 17.05) / 0.16, 0, 1)) * (1 - clamp((t - 17.90) / 0.15, 0, 1)) * 20) / 20
+        : 0;
+
+      const domKey = `${activeIdx}|${counts[activeIdx]}|${t >= 0.5 ? 1 : 0}|${errP}|${popP}`;
+      if (domKey === lastDomKey) return;
+      lastDomKey = domKey;
+
+      let html = '';
+      for (let i = 0; i < LINES.length; i++) {
+        const line = LINES[i];
+        if (t < line.start && i > 0) continue;
+
+        const isActive = (i === activeIdx) && t >= 0.5;
+        const rowCls = isActive ? 'row active' : 'row inactive';
+        const lnStr = String(i + 1).padStart(2, '0');
+        const typedHtml = sliceTokens(line.tokens, counts[i]);
+        const gitHtml = line.git ? '<span class="git-bar"></span>' : '';
+        const caretHtml = isActive ? `<span class="caret" style="--caret-glow:${line.glow}"></span>` : '';
+
+        let errHtml = '';
+        if (i === 4 && errP > 0) {
+          errHtml = `<span class="error-lens" style="opacity:${errP};transform:translateX(${((1 - errP) * 14).toFixed(1)}px)">! cost too high</span>`;
+        }
+
+        const reflHtml = isActive ? `<span class="reflection">${typedHtml}</span>` : '';
+
+        let popHtml = '';
+        if (i === 8 && popP > 0) {
+          popHtml = `
+            <div class="intellisense" style="opacity:${popP}">
+              <div class="is-item selected"><span>"girl"</span><span class="is-tag">string</span></div>
+              <div class="is-item"><span>"forever"</span><span class="is-tag">string</span></div>
+              <div class="is-item"><span>"home"</span><span class="is-tag">string</span></div>
+            </div>`;
+        }
+
+        html += `
+          <div class="${rowCls}">
+            <span class="gutter">${lnStr}${gitHtml}</span>
+            <span class="line-wrap">${typedHtml}${caretHtml}${errHtml}${reflHtml}</span>
+            ${popHtml}
+          </div>`;
+      }
+      codeEl.innerHTML = html;
+    });
+  </script>
+</body>
+</html>

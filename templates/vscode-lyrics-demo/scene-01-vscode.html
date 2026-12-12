@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #13141C;
+      font-family: "JetBrains Mono", "Fira Code", "DejaVu Sans Mono", "Consolas", monospace;
+      color: #C0CAF5;
+    }
+
+    .stage {
+      position: relative;
+      width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+      padding: 46px 26px;
+      will-change: transform;
+    }
+
+    .editor-window {
+      width: 100%;
+      height: 100%;
+      background: #1A1B26;
+      border: 2px solid #292E42;
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Title bar */
+    .titlebar {
+      height: 50px;
+      background: #16161E;
+      border-bottom: 1px solid #24283B;
+      display: flex;
+      align-items: center;
+      padding: 0 18px;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .dot { width: 13px; height: 13px; border-radius: 50%; }
+    .dot.red { background: #F7768E; }
+    .dot.yellow { background: #E0AF68; }
+    .dot.green { background: #9ECE6A; }
+    .title-text {
+      margin: 0 auto;
+      font-size: 15px;
+      color: #787C99;
+      letter-spacing: 0.02em;
+      padding-right: 48px;
+    }
+
+    /* Tab bar */
+    .tabbar {
+      height: 44px;
+      background: #16161E;
+      border-bottom: 1px solid #24283B;
+      display: flex;
+      align-items: stretch;
+      flex-shrink: 0;
+    }
+    .tab {
+      display: flex; align-items: center; gap: 9px;
+      padding: 0 20px;
+      font-size: 15px;
+      color: #565F89;
+      border-right: 1px solid #24283B;
+    }
+    .tab.active {
+      background: #1A1B26;
+      color: #C0CAF5;
+      border-top: 2px solid #7AA2F7;
+    }
+    .ts-badge {
+      display: inline-block;
+      background: #3178C6;
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 5px;
+      border-radius: 3px;
+    }
+
+    /* Breadcrumb */
+    .breadcrumb {
+      height: 34px;
+      background: #1A1B26;
+      border-bottom: 1px solid #24283B;
+      display: flex;
+      align-items: center;
+      padding: 0 20px;
+      font-size: 13px;
+      color: #565F89;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .breadcrumb .hi { color: #9AA5CE; }
+
+    /* Code viewport */
+    .code-viewport {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      padding: 24px 18px 24px 0;
+    }
+    .code-scroll {
+      position: relative;
+      will-change: transform;
+    }
+    .code-line {
+      display: flex;
+      align-items: baseline;
+      min-height: 42px;
+      line-height: 42px;
+      font-size: 21px;
+      padding-right: 16px;
+      white-space: pre;
+      border-left: 3px solid transparent;
+    }
+    .code-line.active-line {
+      background: rgba(122, 162, 247, 0.08);
+      border-left-color: #7AA2F7;
+    }
+    .code-line.hook-line {
+      background: rgba(247, 118, 142, 0.11);
+      border-left-color: #F7768E;
+    }
+    .ln {
+      width: 58px;
+      text-align: right;
+      padding-right: 18px;
+      color: #3B4261;
+      font-size: 16px;
+      user-select: none;
+      flex-shrink: 0;
+    }
+    .code-line.active-line .ln { color: #7AA2F7; }
+    .code-line.hook-line .ln { color: #F7768E; }
+
+    .code-text {
+      flex: 1;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* Syntax tokens (Tokyo Night) */
+    .t-kw { color: #BB9AF7; font-weight: 700; }
+    .t-fn { color: #7AA2F7; }
+    .t-str { color: #9ECE6A; }
+    .t-hook { color: #F7768E; font-weight: 700; }
+    .t-var { color: #E0AF68; }
+    .t-op { color: #89DDFF; }
+    .t-cmt { color: #565F89; font-style: italic; }
+    .t-plain { color: #C0CAF5; }
+
+    /* Caret */
+    .caret {
+      display: inline-block;
+      width: 3px;
+      height: 24px;
+      background: #7AA2F7;
+      vertical-align: -4px;
+      margin-left: 2px;
+    }
+    .caret.hook { background: #F7768E; }
+
+    /* Terminal output drawer */
+    .terminal {
+      background: #16161E;
+      border-top: 2px solid #292E42;
+      padding: 14px 20px 16px;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .term-header {
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      color: #565F89;
+      margin-bottom: 8px;
+      display: flex;
+      gap: 18px;
+    }
+    .term-header .active { color: #C0CAF5; border-bottom: 1px solid #7AA2F7; padding-bottom: 3px; }
+    .term-body {
+      font-size: 15px;
+      line-height: 24px;
+      color: #9ECE6A;
+    }
+    .term-body .warn { color: #E0AF68; }
+
+    /* Status bar */
+    .statusbar {
+      height: 36px;
+      background: #1F2335;
+      border-top: 1px solid #292E42;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      font-size: 13px;
+      color: #787C99;
+      flex-shrink: 0;
+    }
+    .status-left, .status-right { display: flex; align-items: center; gap: 16px; }
+    .branch { color: #7AA2F7; font-weight: 700; }
+    .bpm-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      color: #C0CAF5; font-weight: 700;
+    }
+    .bpm-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #F7768E;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <div class="editor-window" id="win">
+      <div class="titlebar">
+        <span class="dot red"></span>
+        <span class="dot yellow"></span>
+        <span class="dot green"></span>
+        <span class="title-text">na_para_bang.ts — Visual Studio Code</span>
+      </div>
+      <div class="tabbar">
+        <div class="tab active"><span class="ts-badge">TS</span> na_para_bang.ts</div>
+        <div class="tab">feelings.d.ts</div>
+      </div>
+      <div class="breadcrumb">
+        <span>src</span><span>›</span><span>opm</span><span>›</span><span class="hi">na_para_bang.ts</span><span>›</span><span class="hi">chorus()</span>
+      </div>
+      <div class="code-viewport">
+        <div class="code-scroll" id="code"></div>
+      </div>
+      <div class="terminal" id="terminal" style="height: 0; padding-top: 0; padding-bottom: 0; border-top-width: 0;">
+        <div class="term-header">
+          <span>PROBLEMS</span>
+          <span class="active">OUTPUT</span>
+          <span>TERMINAL</span>
+        </div>
+        <div class="term-body" id="term-body"></div>
+      </div>
+      <div class="statusbar">
+        <div class="status-left">
+          <span class="branch">⎇ main*</span>
+          <span id="cursor-pos">Ln 1, Col 1</span>
+        </div>
+        <div class="status-right">
+          <span class="bpm-pill"><span class="bpm-dot" id="bpm-dot"></span>91 BPM · Db Maj</span>
+          <span>TypeScript</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { registerScene, getSceneConfig } from '/@omniframe/runtime/bridge.js';
+    import { clamp, easeOutCubic, lerp } from '/@omniframe/runtime/easing.js';
+    import { cameraShake, impactPulse, mountFilmGrain } from '/@omniframe/adapters/ae-fx.js';
+
+    const BPM = 91;
+    const BEAT = 60 / BPM; // 0.65934s per beat
+    const grain = mountFilmGrain({ opacity: 0.04, scale: 4 });
+
+    // 91 BPM chorus script formatted as idiomatic TypeScript code
+    // Each entry: { start, end, hook?, tokens: [[cls, text], ...] }
+    const LINES = [
+      { start: 0.15, end: 1.55, tokens: [['t-cmt', '// Mariah Deborah — Na Para Bang (91 BPM)']] },
+      { start: 1.65, end: 2.50, tokens: [['t-kw', 'async function '], ['t-fn', 'chorus'], ['t-op', '() {']] },
+      { start: 2.64, end: 2.65, tokens: [['t-plain', '']] },
+
+      // Bar 1-2 (2.64s - 7.91s)
+      { start: 2.64, end: 5.10, tokens: [['t-plain', '  '], ['t-kw', 'if '], ['t-op', '('], ['t-var', 'pwedeLang'], ['t-op', '.'], ['t-fn', 'maibalik'], ['t-op', '()) {']] },
+      { start: 5.20, end: 7.45, tokens: [['t-plain', '    '], ['t-kw', 'return '], ['t-str', '"sa dati ang lahat"'], ['t-op', ';']] },
+      { start: 7.50, end: 8.30, tokens: [['t-plain', '    '], ['t-cmt', '// ...pero hindi']] },
+      { start: 8.35, end: 8.55, tokens: [['t-plain', '  '], ['t-op', '}']] },
+      { start: 8.60, end: 8.61, tokens: [['t-plain', '']] },
+
+      // Bar 3-4 (8.65s - 13.85s) — Hook drop!
+      { start: 8.65, end: 10.65, tokens: [['t-plain', '  '], ['t-kw', 'const '], ['t-var', 'dati'], ['t-op', ' = ['], ['t-str', '"walang ilangan"'], ['t-op', ',']] },
+      { start: 10.72, end: 11.95, tokens: [['t-plain', '    '], ['t-str', '"pwede kang batukan"'], ['t-op', '];']] },
+      { start: 12.05, end: 13.65, hook: true, tokens: [['t-plain', '  '], ['t-fn', 'act'], ['t-op', '('], ['t-hook', '"na para bang, para bang"'], ['t-op', ');']] },
+      { start: 13.72, end: 14.55, hook: true, tokens: [['t-plain', '  '], ['t-cmt', '// kaibigan']] },
+      { start: 14.60, end: 14.61, tokens: [['t-plain', '']] },
+
+      // Bar 5-6 (14.65s - 19.30s)
+      { start: 14.65, end: 16.45, tokens: [['t-plain', '  '], ['t-kw', 'const '], ['t-var', 'mali'], ['t-op', ' = '], ['t-kw', 'false'], ['t-op', '; '], ['t-cmt', '// baka wala naman']] },
+      { start: 16.55, end: 18.20, tokens: [['t-plain', '  '], ['t-kw', 'if '], ['t-op', '('], ['t-var', 'tingin'], ['t-op', '.'], ['t-fn', 'magIba'], ['t-op', '()) {']] },
+      { start: 18.30, end: 19.65, tokens: [['t-plain', '    '], ['t-var', 'status'], ['t-op', ' = '], ['t-str', '"nagpapakiramdaman"'], ['t-op', ';']] },
+      { start: 19.75, end: 21.25, hook: true, tokens: [['t-plain', '    '], ['t-kw', 'await '], ['t-fn', 'sanaMapanindigan'], ['t-op', '();']] },
+      { start: 21.30, end: 21.55, tokens: [['t-plain', '  '], ['t-op', '}']] },
+      { start: 21.60, end: 21.85, tokens: [['t-op', '}']] },
+    ];
+
+    const stage = document.getElementById('stage');
+    const codeEl = document.getElementById('code');
+    const cursorPosEl = document.getElementById('cursor-pos');
+    const bpmDot = document.getElementById('bpm-dot');
+    const terminalEl = document.getElementById('terminal');
+    const termBody = document.getElementById('term-body');
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function renderTypedTokens(tokens, charCount) {
+      let rem = charCount;
+      let html = '';
+      for (const [cls, text] of tokens) {
+        if (rem <= 0) break;
+        const slice = text.slice(0, rem);
+        rem -= slice.length;
+        html += `<span class="${cls}">${escapeHtml(slice)}</span>`;
+      }
+      return html;
+    }
+
+    registerScene(({ t, frame }) => {
+      grain.update(frame);
+
+      // 91 BPM beat pulse & hook drop camera shake
+      const beatPhase = (t % BEAT) / BEAT;
+      const beatFlash = Math.exp(-beatPhase * 5.5);
+      bpmDot.style.transform = `scale(${1 + beatFlash * 0.55})`;
+      bpmDot.style.opacity = String(0.45 + beatFlash * 0.55);
+
+      // Subtle AE impact shake on the hook line ("na para bang") and final resolve ("sanaMapanindigan")
+      const shake = cameraShake(t, [12.05, 19.75], 7.5, 10);
+      const hookPulse = impactPulse(t, 12.05, 6.5) * 0.018 + impactPulse(t, 19.75, 6.5) * 0.015;
+      stage.style.transform = `translate(${shake.x.toFixed(2)}px, ${shake.y.toFixed(2)}px) scale(${(1 + hookPulse).toFixed(4)})`;
+
+      // Determine active typing line & build DOM
+      let activeIdx = 0;
+      let activeCol = 1;
+      let html = '';
+      const blinkOn = Math.floor(t * 2.6) % 2 === 0;
+
+      for (let i = 0; i < LINES.length; i++) {
+        const line = LINES[i];
+        if (t < line.start) continue;
+
+        const fullLen = line.tokens.reduce((acc, [, s]) => acc + s.length, 0);
+        const dur = Math.max(0.05, line.end - line.start);
+        const prog = clamp((t - line.start) / dur, 0, 1);
+        const chars = Math.floor(fullLen * prog);
+
+        activeIdx = i;
+        activeCol = chars + 1;
+
+        const isCurrent = (i === LINES.length - 1 || t < LINES[i + 1].start);
+        const isTyping = prog < 1;
+        const showCaret = isCurrent && (isTyping || blinkOn);
+
+        const rowClass = line.hook && isCurrent
+          ? 'code-line hook-line'
+          : (isCurrent ? 'code-line active-line' : 'code-line');
+
+        const lnStr = String(i + 1).padStart(2, '0');
+        const typedHtml = renderTypedTokens(line.tokens, chars);
+        const caretHtml = showCaret ? `<span class="caret${line.hook ? ' hook' : ''}"></span>` : '';
+
+        html += `<div class="${rowClass}"><span class="ln">${lnStr}</span><span class="code-text">${typedHtml}${caretHtml}</span></div>`;
+      }
+
+      codeEl.innerHTML = html;
+      cursorPosEl.textContent = `Ln ${activeIdx + 1}, Col ${activeCol}`;
+
+      // Smooth auto-scroll once lines fill lower half
+      const scrollLines = Math.max(0, activeIdx - 11);
+      const scrollY = scrollLines * 42;
+      codeEl.style.transform = `translateY(${-scrollY}px)`;
+
+      // Terminal drawer slides open smoothly at t = 21.8s
+      const termProg = easeOutCubic(clamp((t - 21.8) / 0.45, 0, 1));
+      if (termProg > 0.01) {
+        terminalEl.style.height = `${Math.round(112 * termProg)}px`;
+        terminalEl.style.paddingTop = `${Math.round(14 * termProg)}px`;
+        terminalEl.style.paddingBottom = `${Math.round(16 * termProg)}px`;
+        terminalEl.style.borderTopWidth = '2px';
+        const t1 = t >= 22.15 ? '✓ Compiled na_para_bang.ts (91 BPM)' : '';
+        const t2 = t >= 22.65 ? '<span class="warn">⚠ Warning: 1 unspoken feeling detected</span>' : '';
+        termBody.innerHTML = `${t1}<br/>${t2}`;
+      } else {
+        terminalEl.style.height = '0px';
+        terminalEl.style.paddingTop = '0px';
+        terminalEl.style.paddingBottom = '0px';
+        terminalEl.style.borderTopWidth = '0px';
+        termBody.innerHTML = '';
+      }
+    });
+  </script>
+</body>
+</html>

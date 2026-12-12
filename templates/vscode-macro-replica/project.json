@@ -1,0 +1,23 @@
+{
+  "name": "vscode-macro-replica",
+  "preset": "9:16-hd",
+  "fps": 60,
+  "maxDuration": 180,
+  "concurrency": 1,
+  "crf": 18,
+  "audio": {
+    "music": "assets/audio.mp3",
+    "musicVolume": 1.0,
+    "fadeIn": 0,
+    "fadeOut": 0.1,
+    "normalizeLufs": false
+  },
+  "scenes": [
+    {
+      "id": "macro-vscode",
+      "file": "scene-01-macro-vscode.html",
+      "duration": 25.85,
+      "transition": { "type": "none", "duration": 0 }
+    }
+  ]
+}
