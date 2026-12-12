@@ -24,6 +24,33 @@ Paste this prompt into **OpenCode, Claude Code, Cursor, Codex**, or any coding a
 >
 > Once `doctor` and `npm test` pass, confirm you're ready and ask me for my first video idea or script.
 
+## Prompt Recipes
+
+Once your agent has run the One-Shot Setup, paste any of these recipes to get consistent, studio-grade results:
+
+### 1. 60fps 3D Macro VS Code Lyric Video
+
+> Using OmniFrame, create a **60fps `9:16` 3D macro VS Code lyric video** based on `templates/vscode-macro-replica`:
+> - **Lyrics / lines:** `[paste chorus or lines]`
+> - **Audio:** `[path to local .mp3/.wav, or "silent synced to XX BPM"]`
+> - Style as idiomatic TypeScript (`filename.ts`) on a pitch-black OLED canvas with neon syntax bloom, glowing caret, and a blurred vertically-flipped glass reflection under the active line.
+> - Use `createSpringCamera` from `src/adapters/ae-fx.js` with a continuous fractional caret target and velocity-coupled 3D banking so the macro camera glides smoothly at 60fps, pulling back slightly on phrase climaxes.
+> - Add authentic IDE micro-details timed to key lines (git gutter bar, red wavy underline + inline Error Lens pill, IntelliSense popup).
+> - Render to MP4, run `omniframe inspect` for a contact sheet, verify zero clipping or 3D Z-drift, and deliver the video.
+
+### 2. Viral Stickman Trivia / Explainer Short
+
+> Using OmniFrame, create a **`9:16` Stickman Trivia Short** based on `templates/psych-stickman-trivia`:
+> - **Exact script (verbatim — do not add made-up dialogue):** `"[paste script]"`
+> - Use a clean sketchbook/whiteboard dot-grid background with bold black-ink stickman presenting diagrams, scorecards, and yellow highlighter captions synced to exact TTS narration pauses, plus subtle auto-ducked background music (`-14 LUFS`).
+> - Render with scene caching, inspect the contact sheet for text padding/alignment, and deliver the MP4.
+
+### 3. After Effects–Grade Kinetic Typography + Three.js 3D
+
+> Using OmniFrame, create a **`9:16` (or `16:9`) multi-style video** mixing `kinetic-type.js`, `ae-fx.js` (`buildCharRig`, `cameraShake`, `impactPulse`), and `three3d.js` based on `templates/ae-showcase`:
+> - **Topic / script:** `[paste topic or script, up to 3 minutes]`
+> - Avoid generic purple/cyan neon gradients; use an intentional editorial palette, real TTS narration with sidechain-ducked music, and visually inspect the contact sheet before delivering the final MP4.
+
 ## Architecture
 
 ```text
