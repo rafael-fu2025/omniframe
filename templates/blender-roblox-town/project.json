@@ -1,0 +1,20 @@
+{
+  "name": "blender-roblox-town",
+  "preset": "9:16-hd",
+  "fps": 30,
+  "crf": 18,
+  "presetEncode": "fast",
+  "scenes": [
+    {
+      "id": "town-street",
+      "renderer": "blender",
+      "file": "roblox_town.py",
+      "engine": "BLENDER_EEVEE_NEXT",
+      "samples": 24,
+      "duration": 3.0,
+      "props": {
+        "look": "day"
+      }
+    }
+  ]
+}

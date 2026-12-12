@@ -41,6 +41,17 @@ export function findBlenderExecutable() {
   return null;
 }
 
+function findXvfbRun() {
+  if (process.platform !== 'linux' || process.env.DISPLAY) return null;
+  try {
+    const found = execSync('which xvfb-run', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+      .split(/\r?\n/)[0]
+      .trim();
+    if (found && fs.existsSync(found)) return found;
+  } catch {}
+  return null;
+}
+
 function runProc(cmd, args, cwd) {
   return new Promise((resolve, reject) => {
     const proc = spawn(cmd, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -84,7 +95,7 @@ export async function renderBlenderSceneToVideo({
   const blender = findBlenderExecutable();
   if (!blender) {
     throw new Error(
-      'Blender executable not found. Install Blender (4.x+) or set OMNIFRAME_BLENDER to use renderer: "blender".'
+      'Blender executable not found. Install Blender (3.4+ / 4.x+) or set OMNIFRAME_BLENDER to use renderer: "blender".'
     );
   }
 
@@ -116,15 +127,21 @@ export async function renderBlenderSceneToVideo({
   );
 
   try {
-    const args = ['--background', '--factory-startup'];
+    const blenderArgs = ['--background', '--factory-startup'];
     if (blendFile) {
       const absBlend = path.resolve(projectDir, blendFile);
       if (!fs.existsSync(absBlend)) throw new Error(`Blend file not found: ${absBlend}`);
-      args.push(absBlend);
+      blenderArgs.push(absBlend);
     }
-    args.push('--python-exit-code', '1', '--python', absScript, '--', '--omniframe-config', cfgPath);
+    blenderArgs.push('--python-exit-code', '1', '--python', absScript, '--', '--omniframe-config', cfgPath);
 
-    await runProc(blender, args, path.resolve(projectDir));
+    // On headless Linux without DISPLAY, wrap Blender with xvfb-run so EEVEE can open an OpenGL context
+    const xvfb = findXvfbRun();
+    if (xvfb) {
+      await runProc(xvfb, ['-a', blender, ...blenderArgs], path.resolve(projectDir));
+    } else {
+      await runProc(blender, blenderArgs, path.resolve(projectDir));
+    }
 
     // Verify rendered PNG frames exist
     const pngs = fs.readdirSync(frameDir).filter((f) => f.endsWith('.png')).sort();
