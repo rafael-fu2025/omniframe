@@ -1,3 +1,11 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/logo-light.png" />
+    <img alt="OmniFrame Logo" src="assets/logo-light.png" width="128" />
+  </picture>
+</p>
+
 # OmniFrame
 
 A **dynamic, theme-agnostic video-as-code engine** built for AI coding agents (OpenCode, Claude Code, Cursor, Codex) and developers.
